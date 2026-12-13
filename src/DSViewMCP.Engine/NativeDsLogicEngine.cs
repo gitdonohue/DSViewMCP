@@ -216,22 +216,15 @@ public sealed class NativeDsLogicEngine : IDisposable
             }
 
             var useRle = false;
-            if (request.UseRle && !isDemo)
+            if (request.UseRle && !isDemo && operationMode == "buffer")
             {
-                if (operationMode != "buffer")
+                var rleRc = NativeDsLogicApi.SetBoolConfig(NativeDsLogicApi.ConfRle, true);
+                var rleReadback = NativeDsLogicApi.GetBoolConfig(NativeDsLogicApi.ConfRle);
+                DsViewMcpLog.Write($"RLE enable: rc={rleRc}, readback={rleReadback}.");
+                useRle = rleRc == 0 && rleReadback;
+                if (!useRle)
                 {
-                    warnings.Add("RLE compression applies to buffer captures only; stream mode was left uncompressed.");
-                }
-                else
-                {
-                    var rleRc = NativeDsLogicApi.SetBoolConfig(NativeDsLogicApi.ConfRle, true);
-                    var rleReadback = NativeDsLogicApi.GetBoolConfig(NativeDsLogicApi.ConfRle);
-                    DsViewMcpLog.Write($"RLE enable: rc={rleRc}, readback={rleReadback}.");
-                    useRle = rleRc == 0 && rleReadback;
-                    if (!useRle)
-                    {
-                        warnings.Add("RLE compression could not be enabled for the current device or channel mode; the capture was left uncompressed.");
-                    }
+                    warnings.Add("RLE compression could not be enabled for the current device or channel mode; the capture was left uncompressed.");
                 }
             }
 

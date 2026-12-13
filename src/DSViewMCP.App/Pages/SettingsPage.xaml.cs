@@ -135,7 +135,7 @@ public sealed partial class SettingsPage : Page
             CaptureDirectory = captureFolder,
             DefaultOperationMode = (DefaultOperationCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "buffer",
             DefaultSampleRateHz = (DefaultRateCombo.SelectedItem as ComboBoxItem)?.Tag is long hz ? hz : 50_000_000,
-            DefaultDurationMs = double.IsNaN(DefaultDurationBox.Value) ? 100 : DefaultDurationBox.Value,
+            DefaultDurationMs = double.IsNaN(DefaultDurationBox.Value) ? 1000 : DefaultDurationBox.Value,
             DefaultChannelMode = (DefaultChannelCombo.SelectedItem as ComboBoxItem)?.Tag is int ch ? ch : 6,
             DefaultRle = RleToggle.IsOn,
             MinimizeToTrayOnClose = MinimizeToggle.IsOn,

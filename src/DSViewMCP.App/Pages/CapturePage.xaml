@@ -30,9 +30,9 @@
                             <ComboBoxItem Content="Stream — stop after the window" Tag="stream" />
                         </ComboBox>
                         <ComboBox x:Name="SampleRateCombo" Header="Sample rate" HorizontalAlignment="Stretch" SelectedIndex="4" />
-                        <ComboBox x:Name="DurationCombo" Header="Capture window" HorizontalAlignment="Stretch" SelectedIndex="2" />
+                        <ComboBox x:Name="DurationCombo" Header="Capture window" HorizontalAlignment="Stretch" SelectedIndex="5" />
                         <ComboBox x:Name="ChannelModeCombo" Header="Channels" HorizontalAlignment="Stretch" SelectedIndex="0" />
-                        <CheckBox x:Name="RleCheckBox" Content="RLE compression (buffer mode)" />
+                        <CheckBox x:Name="RleCheckBox" Content="RLE compression (buffer mode)" IsChecked="True" />
                         <TextBlock Style="{StaticResource MutedStyle}"
                                    Text="Without RLE, buffer mode is limited by analyser memory; if the window does not fit, the capture is clamped and a warning is shown. Enable RLE to fit longer buffer windows when the signal compresses well. Stream mode also allows longer windows, but keep captures short at high rates." />
                         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">

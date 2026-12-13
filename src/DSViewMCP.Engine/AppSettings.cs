@@ -14,10 +14,10 @@ public sealed class AppSettings
     public bool StartWithWindows { get; set; }
     public int McpHttpPort { get; set; } = DefaultMcpHttpPort;
     public long DefaultSampleRateHz { get; set; } = 50_000_000;
-    public double DefaultDurationMs { get; set; } = 100;
+    public double DefaultDurationMs { get; set; } = 1000;
     public int DefaultChannelMode { get; set; } = 6;
     public string DefaultOperationMode { get; set; } = "buffer";
-    public bool DefaultRle { get; set; }
+    public bool DefaultRle { get; set; } = true;
     public bool PreferCompressedExport { get; set; } = true;
     public bool ShowTrayNotificationOnClose { get; set; } = true;
 }

@@ -185,6 +185,7 @@ public sealed partial class CapturePage : Page
         SampleRateCombo.IsEnabled = !busy;
         DurationCombo.IsEnabled = !busy;
         ChannelModeCombo.IsEnabled = !busy;
+        RleCheckBox.IsEnabled = !busy;
         CancelButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         BusyRing.IsActive = busy;
         BusyText.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
@@ -214,10 +215,6 @@ public sealed partial class CapturePage : Page
             DetailsButton.Visibility = Visibility.Visible;
             ResultTitleText.Text = string.IsNullOrWhiteSpace(detail.Summary.Label) ? detail.Summary.Id : detail.Summary.Label!;
             ResultSubText.Text = $"{detail.Summary.CreatedAt.LocalDateTime:MMM d, HH:mm:ss} | {detail.Summary.Device} | {detail.Summary.OperationMode}{(detail.Summary.Rle ? " | RLE" : "")}";
-            RleCheckBox.IsChecked = detail.Summary.Rle;
-            SelectTag(ChannelModeCombo, detail.Summary.ChannelMode);
-            SelectTag(SampleRateCombo, detail.Summary.SampleRateHz);
-            SelectTag(OperationCombo, detail.Summary.OperationMode == "demo" ? "buffer" : detail.Summary.OperationMode);
             ResultRateText.Text = detail.Summary.SampleRateLabel;
             ResultWindowText.Text = detail.Summary.DurationMs >= 1000
                 ? $"{detail.Summary.DurationMs / 1000:0.###} s"
