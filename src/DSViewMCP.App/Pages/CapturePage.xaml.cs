@@ -176,6 +176,20 @@ public sealed partial class CapturePage : Page
         App.Host.Controller.CancelCurrent();
     }
 
+    private async void OpenDsView_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await App.Host.ShowDsViewAsync();
+        }
+        catch (Exception ex)
+        {
+            CaptureInfo.Severity = InfoBarSeverity.Error;
+            CaptureInfo.Message = ex.Message;
+            CaptureInfo.IsOpen = true;
+        }
+    }
+
     private void SetBusy(bool busy)
     {
         _busy = busy;
@@ -186,6 +200,7 @@ public sealed partial class CapturePage : Page
         DurationCombo.IsEnabled = !busy;
         ChannelModeCombo.IsEnabled = !busy;
         RleCheckBox.IsEnabled = !busy;
+        OpenDsViewButton.IsEnabled = !busy;
         CancelButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         BusyRing.IsActive = busy;
         BusyText.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;

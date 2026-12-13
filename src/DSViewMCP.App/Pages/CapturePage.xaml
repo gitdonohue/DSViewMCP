@@ -38,6 +38,7 @@
                         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <Button x:Name="CaptureButton" Content="Capture" Style="{ThemeResource AccentButtonStyle}" Click="CaptureButton_Click" />
                             <Button x:Name="CancelButton" Content="Cancel" Visibility="Collapsed" Click="CancelButton_Click" />
+                            <Button x:Name="OpenDsViewButton" Content="Open DSView" Click="OpenDsView_Click" />
                             <ProgressRing x:Name="BusyRing" Width="20" Height="20" IsActive="False" VerticalAlignment="Center" />
                         </StackPanel>
                         <TextBlock x:Name="BusyText" Style="{StaticResource MutedStyle}" Visibility="Collapsed"

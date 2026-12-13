@@ -193,11 +193,11 @@ public sealed partial class MainWindow : Window
         if (status?.DsView is { } ds && ds.Installed)
         {
             var device = ds.Device is { Length: > 0 } d ? d : "no device";
-            TitleDeviceText.Text = $"Headless  ·  {device}  ·  {ds.SampleRate ?? "—"}";
+            TitleDeviceText.Text = $"{device}  ·  {ds.SampleRate ?? "—"}";
         }
         else
         {
-            TitleDeviceText.Text = status?.DsView?.Installed == false ? "Headless runtime not found" : "Starting headless runtime…";
+            TitleDeviceText.Text = status?.DsView?.Installed == false ? "Runtime not found" : "Starting runtime…";
         }
     }
 

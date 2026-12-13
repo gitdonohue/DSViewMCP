@@ -120,7 +120,7 @@ public sealed class AppHost : IAsyncDisposable
         Window = window;
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
         var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");
-        Tray = new TrayIcon(hwnd, icon, "DSView MCP — AI logic analyser bridge", () => Controller.IsBusy);
+        Tray = new TrayIcon(hwnd, icon, string.Empty, () => Controller.IsBusy);
         Tray.OpenRequested += () => _dispatcher.TryEnqueue(ShowWindow);
         Tray.QuickCaptureRequested += () => _ = RunQuickCaptureAsync();
         Tray.ShowDsViewRequested += () => _ = ShowDsViewAsync();

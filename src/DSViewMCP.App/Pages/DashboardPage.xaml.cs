@@ -23,14 +23,11 @@ public sealed partial class DashboardPage : Page
     public void Refresh()
     {
         var status = App.Host.LastStatus;
-        McpUrlText.Text = status?.McpUrl ?? App.Host.McpUrl;
-        McpPortText.Text = (status?.McpPort ?? App.Host.McpPort).ToString();
 
         if (status is null)
         {
             McpStateText.Text = "Starting…";
             McpDetailText.Text = "Waiting for the MCP host";
-            TransportText.Text = "HTTP";
             DsViewStateText.Text = "Checking…";
             DsViewDetailText.Text = "—";
             CaptureCountText.Text = "—";
@@ -41,7 +38,6 @@ public sealed partial class DashboardPage : Page
         McpStateText.Text = status.McpRunning ? "Listening" : "Offline";
         McpDot.Fill = new SolidColorBrush(status.McpRunning ? Color.FromArgb(255, 99, 230, 153) : Color.FromArgb(255, 255, 99, 99));
         McpDetailText.Text = status.McpUrl.Replace("http://", "", StringComparison.OrdinalIgnoreCase);
-        TransportText.Text = "HTTP";
         CaptureCountText.Text = status.CaptureCount.ToString();
         LastCaptureText.Text = status.LastCaptureId is null
             ? "No captures yet"
@@ -52,12 +48,6 @@ public sealed partial class DashboardPage : Page
         DsViewDetailText.Text = ds.Installed
             ? $"{ds.Device ?? "no device"} · {ds.SampleRate ?? "—"}"
             : "Native runtime not found";
-        DeviceValueText.Text = ds.Device ?? "—";
-        RateValueText.Text = ds.SampleRate ?? "—";
-        WindowValueText.Text = ds.TimeSpan ?? "—";
-        ModeValueText.Text = ds.OperationMode is { } mode
-            ? $"{mode}{(ds.State is { Length: > 0 } state && state != "Idle" ? $" · {state}" : "")}"
-            : "headless";
 
         if (status.Warnings.Length > 0)
         {
@@ -88,37 +78,7 @@ public sealed partial class DashboardPage : Page
     {
         DispatcherQueue.TryEnqueue(Refresh);
     }
-    private void CaptureNow_Click(object sender, RoutedEventArgs e) => App.Window?.NavigateTo("capture");
-
-    private void Connect_Click(object sender, RoutedEventArgs e) => App.Window?.NavigateTo("connect");
-
     private void OpenCapturesPage_Click(object sender, RoutedEventArgs e) => App.Window?.NavigateTo("captures");
-
-    private void OpenCaptures_Click(object sender, RoutedEventArgs e) =>
-        ShellHelper.OpenFolder(App.Host.Controller.CaptureDirectory);
-
-    private async void ShowDsView_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            await App.Host.ShowDsViewAsync();
-        }
-        catch (Exception ex)
-        {
-            StatusInfo.Message = ex.Message;
-            StatusInfo.Severity = InfoBarSeverity.Error;
-            StatusInfo.IsOpen = true;
-        }
-    }
-
-    private async void CopyConfig_Click(object sender, RoutedEventArgs e)
-    {
-        ClipboardHelper.Copy(McpConfig.Generic(App.Host.McpUrl));
-        var button = (Button)sender;
-        button.Content = "Copied";
-        await Task.Delay(1500);
-        button.Content = "Copy config";
-    }
 
     private void RecentList_ItemClick(object sender, ItemClickEventArgs e)
     {
