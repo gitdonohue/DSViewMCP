@@ -1,0 +1,104 @@
+<Page
+    x:Class="DSViewMCP.App.Pages.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+        <StackPanel Padding="28,22,28,32" Spacing="16" MaxWidth="980" HorizontalAlignment="Stretch">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Settings" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock Style="{StaticResource PageSubtitleStyle}"
+                           Text="Paths, tray behaviour and the defaults used by the tray quick-capture button and new captures." />
+            </StackPanel>
+
+            <InfoBar x:Name="SettingsInfo" IsOpen="False" IsClosable="True" />
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Headless capture" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                    <TextBlock Text="libsigrok4DSL runtime" Style="{StaticResource CardTitleStyle}" />
+                    <TextBlock x:Name="NativeRuntimeText" Style="{StaticResource MonoStyle}" Text="trying third_party\dsview-native…" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="NativeRuntimeBox" Header="Runtime folder (optional)" PlaceholderText="third_party\dsview-native" />
+                        <Button Grid.Column="1" Content="Browse…" VerticalAlignment="Bottom" Click="BrowseNativeRuntime_Click" />
+                        <Button Grid.Column="2" Content="Open" VerticalAlignment="Bottom" Click="OpenNativeRuntime_Click" />
+                    </Grid>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="DsViewPathBox" Header="DSView viewer (optional)" PlaceholderText="C:\Program Files\DSView\DSView.exe" />
+                        <Button Grid.Column="1" Content="Browse…" VerticalAlignment="Bottom" Click="BrowseDsView_Click" />
+                    </Grid>
+                    <TextBlock x:Name="DsViewFoundText" Style="{StaticResource MutedStyle}" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="CaptureFolderBox" Header="Capture library folder" />
+                        <Button Grid.Column="1" Content="Browse…" VerticalAlignment="Bottom" Click="BrowseCaptureFolder_Click" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource MutedStyle}"
+                               Text="Capture runs headlessly through DSView's libsigrok4DSL runtime, so the DSView application does not need to be open. The viewer path is only used by the optional 'Open DSView' action. Close DSView before capturing because only one program can hold the analyser." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Defaults" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                    <ComboBox x:Name="DefaultOperationCombo" Header="Operation mode" HorizontalAlignment="Stretch">
+                        <ComboBoxItem Content="Buffer — bounded capture" Tag="buffer" />
+                        <ComboBoxItem Content="Stream — stop after the window" Tag="stream" />
+                    </ComboBox>
+                    <ComboBox x:Name="DefaultRateCombo" Header="Sample rate" HorizontalAlignment="Stretch" />
+                    <NumberBox x:Name="DefaultDurationBox" Header="Capture window (ms)" Minimum="1" Maximum="600000" SmallChange="10"
+                               SpinButtonPlacementMode="Compact" />
+                    <ComboBox x:Name="DefaultChannelCombo" Header="Channels" HorizontalAlignment="Stretch" />
+                    <TextBlock Style="{StaticResource MutedStyle}"
+                               Text="Buffer mode is the most reliable for scripted captures. The tray quick capture uses these defaults." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Behaviour" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                    <ToggleSwitch x:Name="MinimizeToggle" Header="Close to the system tray"
+                                  OnContent="Keep the server running in the tray" OffContent="Exit when the window closes" />
+                    <ToggleSwitch x:Name="NotificationToggle" Header="Tray notification"
+                                  OnContent="Show a notification the first time the window is hidden" OffContent="Hide silently" />
+                    <ToggleSwitch x:Name="StartupToggle" Header="Start with Windows"
+                                  OnContent="Launch minimised to the tray" OffContent="Only start when launched" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Files" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                    <TextBlock Text="Settings" Style="{StaticResource CardTitleStyle}" />
+                    <TextBlock x:Name="SettingsPathText" Style="{StaticResource MonoStyle}" />
+                    <TextBlock Text="MCP pipe" Style="{StaticResource CardTitleStyle}" Margin="0,6,0,0" />
+                    <TextBlock x:Name="PipeNameText" Style="{StaticResource MonoStyle}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                        <Button Content="Open settings folder" Click="OpenSettingsFolder_Click" />
+                        <Button Content="Open captures folder" Click="OpenCaptures_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Save settings" Style="{ThemeResource AccentButtonStyle}" Click="Save_Click" />
+                <Button Content="Reload" Click="Reload_Click" />
+                <TextBlock x:Name="VersionText" Style="{StaticResource MutedStyle}" VerticalAlignment="Center" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
+

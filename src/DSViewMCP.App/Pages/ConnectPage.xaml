@@ -1,0 +1,190 @@
+<Page
+    x:Class="DSViewMCP.App.Pages.ConnectPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+        <StackPanel Padding="28,22,28,32" Spacing="16" MaxWidth="1180" HorizontalAlignment="Stretch">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Connect an AI client" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock Style="{StaticResource PageSubtitleStyle}"
+                           Text="The MCP bridge is a normal stdio server. Point any MCP-capable client at it once; the headless capture runtime stays in the tray app, so restarts of the client do not touch the analyser." />
+            </StackPanel>
+
+            <InfoBar x:Name="BridgeInfo" IsOpen="False" IsClosable="True" Severity="Warning" />
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="10">
+                    <Grid>
+                        <TextBlock Text="Stdio bridge" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                        <Button Content="Copy generic config" HorizontalAlignment="Right" Click="CopyGeneric_Click" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource MutedStyle}"
+                               Text="Use this executable as the server command. The bridge reconnects to the running tray app and can start it on demand. Your client's MCP config format only changes the wrapper around this command." />
+                    <Border Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="12">
+                        <TextBlock x:Name="BridgePathText" Style="{StaticResource MonoStyle}" />
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Copy bridge path" Click="CopyPath_Click" />
+                        <Button Content="Open bridge folder" Click="OpenBridgeFolder_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Client setup" Style="{StaticResource SectionHeaderStyle}" />
+
+            <Expander IsExpanded="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <Expander.Header>
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="Claude Desktop" FontWeight="SemiBold" />
+                        <TextBlock Text="claude_desktop_config.json" Style="{StaticResource MutedStyle}" />
+                    </StackPanel>
+                </Expander.Header>
+                <StackPanel Spacing="10">
+                    <TextBlock x:Name="ClaudeDescription" Style="{StaticResource MutedStyle}" />
+                    <Border Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="12">
+                        <TextBlock x:Name="ClaudeConfig" Style="{StaticResource MonoStyle}" />
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Copy config" Click="CopyClaude_Click" />
+                        <Button Content="Open config folder" Click="OpenClaudeFolder_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Expander>
+
+            <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <Expander.Header>
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="VS Code / GitHub Copilot" FontWeight="SemiBold" />
+                        <TextBlock Text=".vscode/mcp.json" Style="{StaticResource MutedStyle}" />
+                    </StackPanel>
+                </Expander.Header>
+                <StackPanel Spacing="10">
+                    <TextBlock x:Name="VsCodeDescription" Style="{StaticResource MutedStyle}" />
+                    <Border Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="12">
+                        <TextBlock x:Name="VsCodeConfig" Style="{StaticResource MonoStyle}" />
+                    </Border>
+                    <Button Content="Copy config" Click="CopyVsCode_Click" />
+                </StackPanel>
+            </Expander>
+
+            <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <Expander.Header>
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="Cursor" FontWeight="SemiBold" />
+                        <TextBlock Text=".cursor/mcp.json" Style="{StaticResource MutedStyle}" />
+                    </StackPanel>
+                </Expander.Header>
+                <StackPanel Spacing="10">
+                    <TextBlock x:Name="CursorDescription" Style="{StaticResource MutedStyle}" />
+                    <Border Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="12">
+                        <TextBlock x:Name="CursorConfig" Style="{StaticResource MonoStyle}" />
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Copy config" Click="CopyCursor_Click" />
+                        <Button Content="Open config folder" Click="OpenCursorFolder_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Expander>
+
+            <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <Expander.Header>
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="Codex CLI" FontWeight="SemiBold" />
+                        <TextBlock Text="config.toml" Style="{StaticResource MutedStyle}" />
+                    </StackPanel>
+                </Expander.Header>
+                <StackPanel Spacing="10">
+                    <TextBlock x:Name="CodexDescription" Style="{StaticResource MutedStyle}" />
+                    <Border Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="12">
+                        <TextBlock x:Name="CodexConfig" Style="{StaticResource MonoStyle}" />
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Copy config" Click="CopyCodex_Click" />
+                        <Button Content="Open config folder" Click="OpenCodexFolder_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Expander>
+
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.15*" />
+                    <ColumnDefinition Width="1*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Tools the model can call" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                        <TextBlock Style="{StaticResource MutedStyle}"
+                                   Text="The server advertises focused tools instead of a generic command runner, so a model can reason about the analyser state. Captures run headlessly; DSView does not need to be open." />
+                        <Grid ColumnSpacing="12" RowSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="status" Style="{StaticResource MonoStyle}" />
+                            <TextBlock Grid.Column="1" Text="Check DSView, the device, the current window and warnings." Style="{StaticResource MutedStyle}" />
+                            <TextBlock Grid.Row="1" Text="list_devices" Style="{StaticResource MonoStyle}" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="Show connected DreamSourceLab instruments and DSView's device list." Style="{StaticResource MutedStyle}" />
+                            <TextBlock Grid.Row="2" Text="configure" Style="{StaticResource MonoStyle}" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="Set device, buffer/stream mode, sample rate, window and channels." Style="{StaticResource MutedStyle}" />
+                            <TextBlock Grid.Row="3" Text="capture" Style="{StaticResource MonoStyle}" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="Capture headlessly through DSView's libsigrok4DSL runtime and return a capture id with metrics." Style="{StaticResource MutedStyle}" />
+                            <TextBlock Grid.Row="4" Text="analyze_capture" Style="{StaticResource MonoStyle}" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Text="Measure edges, frequency, duty cycle and pulse widths." Style="{StaticResource MutedStyle}" />
+                            <TextBlock Grid.Row="5" Text="decode_uart / spi / i2c" Style="{StaticResource MonoStyle}" />
+                            <TextBlock Grid.Row="5" Grid.Column="1" Text="Decode common buses from a stored capture." Style="{StaticResource MutedStyle}" />
+                            <TextBlock Grid.Row="6" Text="export_capture" Style="{StaticResource MonoStyle}" />
+                            <TextBlock Grid.Row="6" Grid.Column="1" Text="Write VCD, CSV or JSON for external tools." Style="{StaticResource MutedStyle}" />
+                            <TextBlock Grid.Row="7" Text="list_captures / get_capture" Style="{StaticResource MonoStyle}" />
+                            <TextBlock Grid.Row="7" Grid.Column="1" Text="Revisit and inspect previous acquisitions." Style="{StaticResource MutedStyle}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Prompt ideas" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                        <TextBlock Style="{StaticResource MutedStyle}"
+                                   Text="Start simple; name the pins and the electrical assumptions you care about." />
+                        <Border Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="12">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Capture 100 ms at 50 MHz on channels 0-5, measure channel 0, then decode a 115200 baud UART on channel 1."
+                                           TextWrapping="Wrap" FontSize="12" IsTextSelectionEnabled="True" />
+                                <Button Content="Copy prompt" HorizontalAlignment="Left" Tag="uart" Click="CopyPrompt_Click" />
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="12">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Is channel 2 a clean clock? Capture it and report frequency, duty cycle and any jitter you can infer from the pulse widths."
+                                           TextWrapping="Wrap" FontSize="12" IsTextSelectionEnabled="True" />
+                                <Button Content="Copy prompt" HorizontalAlignment="Left" Tag="clock" Click="CopyPrompt_Click" />
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="12">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Decode the SPI bus on channels 0 (clock), 1 (MOSI) and 2 (CS), then summarize the transactions."
+                                           TextWrapping="Wrap" FontSize="12" IsTextSelectionEnabled="True" />
+                                <Button Content="Copy prompt" HorizontalAlignment="Left" Tag="spi" Click="CopyPrompt_Click" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
+
+
+

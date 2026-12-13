@@ -1,0 +1,167 @@
+<Page
+    x:Class="DSViewMCP.App.Pages.CapturesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:DSViewMCP.App.Controls"
+    Background="Transparent">
+
+    <Grid Padding="28,22,28,28" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid>
+            <StackPanel Spacing="4">
+                <TextBlock Text="Captures" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock Style="{StaticResource PageSubtitleStyle}"
+                           Text="Every headless acquisition is kept on disk with its metadata and transition data. Capture ids are stable, so your AI client can revisit them later." />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Top">
+                <Button Content="Refresh" Click="Refresh_Click" />
+                <Button Content="Open folder" Click="OpenFolder_Click" />
+            </StackPanel>
+        </Grid>
+
+        <InfoBar x:Name="PageInfo" Grid.Row="1" IsOpen="False" IsClosable="True" />
+
+        <Grid Grid.Row="2" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="340" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource CardStyle}">
+                <Grid RowSpacing="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBox x:Name="SearchBox" PlaceholderText="Filter by label or id" TextChanged="SearchBox_TextChanged" />
+                    <ListView x:Name="CaptureList" Grid.Row="1" SelectionMode="Single" SelectionChanged="CaptureList_SelectionChanged"
+                              HorizontalContentAlignment="Stretch">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="8,6" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource MutedStyle}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding CreatedText}" Style="{StaticResource MutedStyle}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding DurationText}" Style="{StaticResource MutedStyle}" />
+                                        <TextBlock Text="{Binding RateText}" Style="{StaticResource MutedStyle}" />
+                                        <TextBlock Text="{Binding EdgeText}" Style="{StaticResource MutedStyle}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                <Grid>
+                    <TextBlock x:Name="DetailEmpty" Style="{StaticResource MutedStyle}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                               Text="Select a capture to inspect its timing and waveform preview." />
+                    <StackPanel x:Name="DetailPanel" Visibility="Collapsed" Spacing="12">
+                        <Grid>
+                            <StackPanel Spacing="2">
+                                <TextBlock x:Name="DetailTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock x:Name="DetailSubtitle" Style="{StaticResource MutedStyle}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                <Button Content="Export VCD" Click="ExportVcd_Click" />
+                                <Button Content="Export CSV" Click="ExportCsv_Click" />
+                                <Button Content="Delete" Click="Delete_Click" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnSpacing="10" RowSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="RATE" Style="{StaticResource CardTitleStyle}" />
+                            <TextBlock Grid.Column="1" Text="WINDOW" Style="{StaticResource CardTitleStyle}" />
+                            <TextBlock Grid.Column="2" Text="TRANSITIONS" Style="{StaticResource CardTitleStyle}" />
+                            <TextBlock Grid.Column="3" Text="EDGES" Style="{StaticResource CardTitleStyle}" />
+                            <TextBlock x:Name="DetailRate" Grid.Row="1" Text="—" FontSize="15" FontWeight="SemiBold" />
+                            <TextBlock x:Name="DetailWindow" Grid.Row="1" Grid.Column="1" Text="—" FontSize="15" FontWeight="SemiBold" />
+                            <TextBlock x:Name="DetailTransitions" Grid.Row="1" Grid.Column="2" Text="—" FontSize="15" FontWeight="SemiBold" />
+                            <TextBlock x:Name="DetailEdges" Grid.Row="1" Grid.Column="3" Text="—" FontSize="15" FontWeight="SemiBold" />
+                        </Grid>
+
+                        <controls:WaveformView x:Name="DetailPreview" Height="250" />
+                        <TextBlock x:Name="DetailWarnings" Style="{StaticResource MutedStyle}" Visibility="Collapsed" />
+
+                        <TextBlock Text="Channels" FontSize="14" FontWeight="SemiBold" />
+                        <Grid ColumnSpacing="8" Padding="8,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="54" />
+                                <ColumnDefinition Width="80" />
+                                <ColumnDefinition Width="70" />
+                                <ColumnDefinition Width="70" />
+                                <ColumnDefinition Width="110" />
+                                <ColumnDefinition Width="70" />
+                                <ColumnDefinition Width="80" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="CH" Style="{StaticResource MutedStyle}" />
+                            <TextBlock Grid.Column="1" Text="Edges" Style="{StaticResource MutedStyle}" />
+                            <TextBlock Grid.Column="2" Text="Rising" Style="{StaticResource MutedStyle}" />
+                            <TextBlock Grid.Column="3" Text="Falling" Style="{StaticResource MutedStyle}" />
+                            <TextBlock Grid.Column="4" Text="Frequency" Style="{StaticResource MutedStyle}" />
+                            <TextBlock Grid.Column="5" Text="Duty" Style="{StaticResource MutedStyle}" />
+                            <TextBlock Grid.Column="6" Text="State" Style="{StaticResource MutedStyle}" />
+                        </Grid>
+                        <ListView x:Name="ChannelsList" MaxHeight="230" SelectionMode="None" HorizontalContentAlignment="Stretch">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="Padding" Value="8,2" />
+                                    <Setter Property="MinHeight" Value="28" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="54" />
+                                            <ColumnDefinition Width="80" />
+                                            <ColumnDefinition Width="70" />
+                                            <ColumnDefinition Width="70" />
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="70" />
+                                            <ColumnDefinition Width="80" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Name}" FontSize="12" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Edges}" FontSize="12" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Rising}" FontSize="12" />
+                                        <TextBlock Grid.Column="3" Text="{Binding Falling}" FontSize="12" />
+                                        <TextBlock Grid.Column="4" Text="{Binding Frequency}" FontSize="12" />
+                                        <TextBlock Grid.Column="5" Text="{Binding Duty}" FontSize="12" />
+                                        <TextBlock Grid.Column="6" Text="{Binding State}" FontSize="12" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                        <TextBlock x:Name="DetailPath" Style="{StaticResource MonoStyle}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>
+
+

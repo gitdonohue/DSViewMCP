@@ -1,0 +1,117 @@
+<Page
+    x:Class="DSViewMCP.App.Pages.CapturePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:DSViewMCP.App.Controls"
+    Background="Transparent">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+        <StackPanel Padding="28,22,28,32" Spacing="16" MaxWidth="1180" HorizontalAlignment="Stretch">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Capture" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock Style="{StaticResource PageSubtitleStyle}"
+                           Text="Set the window and rate, then capture directly through DSView's headless libsigrok4DSL runtime. DSView does not need to be open; the capture is imported into the MCP library so your AI client can measure and decode it." />
+            </StackPanel>
+
+            <InfoBar x:Name="CaptureInfo" IsOpen="False" IsClosable="True" />
+
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="390" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource CardStyle}" VerticalAlignment="Top">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Settings" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                        <ComboBox x:Name="DeviceCombo" Header="Device" HorizontalAlignment="Stretch" SelectedIndex="0" />
+                        <ComboBox x:Name="OperationCombo" Header="Operation mode" HorizontalAlignment="Stretch" SelectedIndex="0">
+                            <ComboBoxItem Content="Buffer — bounded capture" Tag="buffer" />
+                            <ComboBoxItem Content="Stream — stop after the window" Tag="stream" />
+                        </ComboBox>
+                        <ComboBox x:Name="SampleRateCombo" Header="Sample rate" HorizontalAlignment="Stretch" SelectedIndex="4" />
+                        <ComboBox x:Name="DurationCombo" Header="Capture window" HorizontalAlignment="Stretch" SelectedIndex="2" />
+                        <ComboBox x:Name="ChannelModeCombo" Header="Channels" HorizontalAlignment="Stretch" SelectedIndex="0" />
+                        <TextBlock Style="{StaticResource MutedStyle}"
+                                   Text="Buffer mode stores samples in the analyser and finishes automatically. Stream mode streams samples to the PC until the sample limit or timeout; keep captures short at high rates." />
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button x:Name="CaptureButton" Content="Capture" Style="{ThemeResource AccentButtonStyle}" Click="CaptureButton_Click" />
+                            <Button x:Name="CancelButton" Content="Cancel" Visibility="Collapsed" Click="CancelButton_Click" />
+                            <ProgressRing x:Name="BusyRing" Width="20" Height="20" IsActive="False" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock x:Name="BusyText" Style="{StaticResource MutedStyle}" Visibility="Collapsed"
+                                   Text="The headless runtime is configuring the analyser and capturing. DSView does not need to be open." />
+                        <Button Content="Use defaults" Click="UseDefaults_Click" HorizontalAlignment="Left" />
+                        <Border Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="12">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Heads-up" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock Style="{StaticResource MutedStyle}"
+                                           Text="Only one program can hold the analyser. Close any open DSView window before capturing. The headless runtime opens the device just for the acquisition and releases it afterwards." />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Column="1" Spacing="12">
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="12">
+                            <Grid>
+                                <TextBlock x:Name="ResultHeader" Text="Last capture" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                                <Button x:Name="DetailsButton" Content="Details" HorizontalAlignment="Right" Visibility="Collapsed" Click="Details_Click" />
+                            </Grid>
+                            <TextBlock x:Name="ResultEmpty" Style="{StaticResource MutedStyle}"
+                                       Text="Run a capture to see its channel activity and timing here." />
+                            <StackPanel x:Name="ResultPanel" Visibility="Collapsed" Spacing="12">
+                                <StackPanel Spacing="2">
+                                    <TextBlock x:Name="ResultTitleText" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="ResultSubText" Style="{StaticResource MutedStyle}" />
+                                </StackPanel>
+
+                                <Grid ColumnSpacing="10" RowSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="RATE" Style="{StaticResource CardTitleStyle}" />
+                                    <TextBlock Grid.Column="1" Text="WINDOW" Style="{StaticResource CardTitleStyle}" />
+                                    <TextBlock Grid.Column="2" Text="CHANNELS" Style="{StaticResource CardTitleStyle}" />
+                                    <TextBlock Grid.Column="3" Text="EDGES" Style="{StaticResource CardTitleStyle}" />
+                                    <TextBlock x:Name="ResultRateText" Grid.Row="1" Text="—" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="ResultWindowText" Grid.Row="1" Grid.Column="1" Text="—" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="ResultChannelsText" Grid.Row="1" Grid.Column="2" Text="—" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="ResultEdgesText" Grid.Row="1" Grid.Column="3" Text="—" FontSize="15" FontWeight="SemiBold" />
+                                </Grid>
+
+                                <controls:WaveformView x:Name="Preview" Height="230" />
+                                <TextBlock x:Name="ResultWarningsText" Style="{StaticResource MutedStyle}" Visibility="Collapsed" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Content="Open capture folder" Click="OpenFolder_Click" />
+                                    <Button Content="All captures" Click="AllCaptures_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="What happens behind the scenes" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                            <TextBlock Style="{StaticResource MutedStyle}"
+                                       Text="1. The headless libsigrok4DSL runtime opens the requested device and enables channels 0..N-1." />
+                            <TextBlock Style="{StaticResource MutedStyle}"
+                                       Text="2. The sample rate, window and trigger state are applied, then the analyser captures without any window." />
+                            <TextBlock Style="{StaticResource MutedStyle}"
+                                       Text="3. Samples are converted into transitions and imported into this app's capture library for analysis, VCD export and UART/SPI/I2C decoding." />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
+

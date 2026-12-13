@@ -1,0 +1,68 @@
+<Page
+    x:Class="DSViewMCP.App.Pages.AboutPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+        <StackPanel Padding="28,22,28,32" Spacing="16" MaxWidth="900" HorizontalAlignment="Stretch">
+            <StackPanel Spacing="4">
+                <TextBlock Text="About" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock Style="{StaticResource PageSubtitleStyle}"
+                           Text="A local headless bridge between AI assistants and a DreamSourceLab logic analyser." />
+            </StackPanel>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="14">
+                        <Image Width="64" Height="64" Source="ms-appx:///Assets/app.png" />
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="DSView MCP" FontSize="22" FontWeight="SemiBold" />
+                            <TextBlock x:Name="VersionText" Style="{StaticResource MutedStyle}" />
+                            <TextBlock Text="Local · Windows · WinUI 3" Style="{StaticResource MutedStyle}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock TextWrapping="Wrap" Style="{StaticResource MutedStyle}"
+                               Text="DSView MCP turns DreamSourceLab's DSView capture stack into a set of tools that an MCP-capable AI assistant can call. A vendored libsigrok4DSL runtime captures directly from the analyser — no DSView window, no UI Automation — and the tray app owns the single USB connection. Captures are imported into a local library and analysed with built-in timing, UART, SPI and I2C tools." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Architecture" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                    <TextBlock Style="{StaticResource MutedStyle}"
+                               Text="AI client  →  DsViewMCP.Bridge.exe (stdio MCP server)  →  named pipe  →  DsViewMCP.App.exe (WinUI tray app)  →  libsigrok4DSL.dll (headless)  →  DSLogic hardware." />
+                    <TextBlock Style="{StaticResource MutedStyle}"
+                               Text="The bridge can start the tray app on demand. Closing the app window hides it; the tray menu keeps the server, quick capture and the optional DSView viewer available. The headless runtime opens the analyser only for the duration of a capture." />
+                    <TextBlock Style="{StaticResource MutedStyle}"
+                               Text="Captures are stored as a normalized transition CSV plus a capture.json metadata file. VCD and normalized CSV exports are generated on request." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Credits and licences" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                    <TextBlock Style="{StaticResource MutedStyle}"
+                               Text="DSView is a GPLv3 application by DreamSourceLab. The headless runtime is built from DSView's libsigrok4DSL and the pydsview Windows patches; the runtime and firmware remain under their respective GPLv3/DreamSourceLab terms. This project is not affiliated with DreamSourceLab. The MCP C# SDK is Apache-2.0." />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="DreamSourceLab" Click="OpenDsViewSite_Click" />
+                        <Button Content="Model Context Protocol" Click="OpenMcpSite_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Troubleshooting" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                    <TextBlock Style="{StaticResource MutedStyle}"
+                               Text="If a capture cannot start, close DSView and any other program that may be holding the analyser, then check the USB driver. DSView installs the WinUSB driver needed by the headless runtime." />
+                    <TextBlock Style="{StaticResource MutedStyle}"
+                               Text="The tray icon may be hidden by Windows; open the overflow area and pin DSView MCP if you close the window often." />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
+
+
+

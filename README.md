@@ -1,0 +1,158 @@
+# DSView MCP
+
+DSView MCP turns a DreamSourceLab logic analyser into a local set of tools an AI assistant can call. It captures **headlessly** through DSView's `libsigrok4DSL` runtime, imports the samples, and serves an MCP server through a small stdio bridge. A WinUI 3 app owns the analyser and keeps running in the notification area when its window is closed.
+
+```
+AI client
+  │  MCP over stdio
+  ▼
+DsViewMCP.Bridge.exe            (MCP server, no UI)
+  │  JSON lines over a named pipe (current user only)
+  ▼
+DsViewMCP.App.exe               (WinUI 3 tray app)
+  │  P/Invoke
+  ▼
+libsigrok4DSL.dll  →  WinUSB  →  DSLogic / DSCope hardware
+```
+
+There is **no UI Automation** in the capture path and DSView does not need to be open. DSView is only used as an optional viewer and for the WinUSB driver it installs.
+
+## What the model can do
+
+| Tool | Purpose |
+| --- | --- |
+| `status` | Headless runtime, connected device, sample rate, window, MCP clients, warnings |
+| `list_devices` | DSLogic / Demo devices exposed by libsigrok4DSL |
+| `configure` | Device, buffer/stream mode, sample rate, window, channel mode |
+| `capture` | Run a headless acquisition and return a stable `captureId` |
+| `list_captures` / `get_capture` | Revisit captures and inspect transitions |
+| `analyze_capture` | Edges, frequency, period, duty cycle and pulse widths |
+| `export_capture` | VCD, normalized CSV or JSON |
+| `list_decoders` | Built-in UART/SPI/I2C tools plus DSView's decoder catalogue |
+| `decode_uart` | Baud, data bits, parity, stop bits, inversion, errors |
+| `decode_spi` | Clock/MOSI/MISO/CS, CPOL/CPHA, bit order, word size |
+| `decode_i2c` | START/STOP, 7-bit address, R/W, data bytes, ACK/NACK |
+| `open_dsview` | Launch the optional DSView viewer |
+| `delete_capture` | Remove a capture and its files |
+
+Example prompts:
+
+- "Capture 100 ms at 50 MHz on channels 0–5, measure channel 0, then decode a 115200 baud UART on channel 1."
+- "Is channel 2 a clean clock? Capture it and report frequency, duty cycle and jitter you can infer from the pulse widths."
+- "Decode the SPI bus on channels 0 (clock), 1 (MOSI) and 2 (CS), then summarize the transactions."
+
+## Requirements
+
+- Windows 10 1809 or newer (Windows 11 recommended).
+- A DreamSourceLab DSLogic/DSCope analyser and the **WinUSB driver installed by DSView**.
+- [DSView](https://www.dreamsourcelab.com/download/) is recommended for the driver and useful as a visual viewer, but it does not need to be running while capturing.
+- A [pydsview](https://github.com/fankai777/pydsview) Windows `libsigrok4DSL` build (GPL-3.0-or-later) is vendored in `third_party/dsview-native`. It includes the firmware resources and Windows libusb patches needed for headless acquisition.
+- The published build is self-contained (.NET 10 and Windows App SDK 1.8 are bundled).
+
+Tested with a DSLogic Plus, DSView 1.3.2 installed for the driver, and Windows 11.
+
+## Build and test
+
+```powershell
+dotnet build DSViewMCP.slnx
+dotnet test tests\DSViewMCP.Tests\DSViewMCP.Tests.csproj
+dotnet run --project src\DSViewMCP.App\DSViewMCP.App.csproj
+```
+
+## Publish
+
+```powershell
+.\scripts\publish.ps1
+```
+
+The script publishes both executables and the headless runtime into `publish\DSViewMCP` and creates `publish\DSViewMCP.zip`. Layout after publish:
+
+```
+DsViewMCP.App.exe
+DsViewMCP.Bridge.exe
+DsViewNative\
+  libsigrok4dsl.dll
+  libglib-2.0-0.dll
+  libusb-1.0.dll
+  ...
+  res\                 (firmware / FPGA bitstreams)
+```
+
+The runtime is located from `DSVIEW_NATIVE_DIR`, a `DsViewNative` folder next to the app, `third_party\dsview-native`, or a local pydsview installation.
+
+## Connect an AI client
+
+Run `DsViewMCP.App.exe`, open the **Connect** page, and copy the snippet for your client. Or use this stdio configuration:
+
+```json
+{
+  "mcpServers": {
+    "dsview": {
+      "command": "C:\\path\\to\\DsViewMCP\\DsViewMCP.Bridge.exe"
+    }
+  }
+}
+```
+
+- **Claude Desktop:** merge into `%APPDATA%\Claude\claude_desktop_config.json`, restart Claude.
+- **VS Code / GitHub Copilot:** add `.vscode/mcp.json` with `{"servers":{"dsview":{"type":"stdio","command":"...\\DsViewMCP.Bridge.exe"}}}`.
+- **Cursor:** merge into `%USERPROFILE%\.cursor\mcp.json` (same `mcpServers` shape as Claude).
+- **Codex CLI:** add to `%USERPROFILE%\.codex\config.toml`:
+
+```toml
+[mcp_servers.dsview]
+command = "C:\\path\\to\\DsViewMCP\\DsViewMCP.Bridge.exe"
+```
+
+The bridge starts the tray app if it is not already running. The app opens a named pipe (`dsview-mcp`) restricted to the current Windows user.
+
+## Tray behaviour
+
+- Closing the window hides it to the notification area; the MCP server keeps serving.
+- Left-click the tray icon to restore the window.
+- Right-click for **Open**, **Capture now**, **Show DSView**, **Open captures folder**, **Copy MCP config**, and **Exit**.
+- **Start with Windows** (Settings) launches the app with `--background`, hidden in the tray.
+- Only one app instance runs. Starting it again brings the existing window forward.
+
+## Captures
+
+Captures live under `%USERPROFILE%\Documents\DSViewMCP\Captures\<timestamp>-<device>-<channels>ch\`:
+
+- `capture.csv` — normalized transition data
+- `capture.json` — id, label, device, rate, window, channel metrics, warnings
+- `capture.vcd` — created on demand by `export_capture` or the Captures page
+
+## Capture notes
+
+- **Buffer mode** stores samples in the analyser's memory and finishes automatically. It is the default and is usually the right choice for prompt-driven captures.
+- **Stream mode** streams samples to the PC. Keep the window short or lower the sample rate; USB bandwidth and RAM limit the capture.
+- The MCP request specifies a sample rate and duration; the native runtime sets a sample limit and reports the **actual** sample count and duration in the capture summary. Buffer/transfer granularity can make the actual window slightly different.
+- Only one program can hold the analyser. Close DSView (or any other capture program) before capturing.
+- Channels are enabled as 0..N-1. `channelMode` is the number of enabled channels (1-16); the runtime selects a suitable device group (buffer: 4/8/16, stream: 3/6/12/16 on DSLogic Plus). Fewer channels allow higher sample rates.
+- The default capture is 6 channels at 50 MHz for 100 ms in buffer mode. The tray quick capture and MCP calls use these settings until changed.
+- The Demo Device uses a fixed demo stimulus; it is useful for smoke tests but is not a substitute for a real signal.
+
+## Architecture notes
+
+- `DSViewMCP.Contracts` — wire types and JSON protocol shared by app and bridge.
+- `DSViewMCP.Engine` — native `libsigrok4DSL` bindings, capture parsing/metrics, VCD/CSV exporters, UART/SPI/I2C decoders, capture repository, named-pipe API server.
+- `DSViewMCP.App` — WinUI 3 tray app: Dashboard, Capture, Captures, Connect, Settings, About.
+- `DSViewMCP.Bridge` — stdio MCP server using the official MCP C# SDK.
+- `tests/DSViewMCP.Tests` — CSV parser, native transitions, metrics, preview, UART/SPI/I2C and VCD tests.
+
+The app serializes native device access and keeps the bridge thin: it owns no state, so multiple AI clients share one analyser and one capture library.
+
+## Troubleshooting
+
+- **"Headless runtime not found"** — ensure `third_party\dsview-native\libsigrok4dsl.dll` exists in development, or `DsViewNative\libsigrok4dsl.dll` next to the published app. `DSVIEW_NATIVE_DIR` can point at any compatible runtime folder.
+- **No device listed** — check the USB cable and the WinUSB driver. DSView's installer binds the driver; [Zadig](https://zadig.akeo.ie/) can bind WinUSB manually.
+- **"Could not open" / device busy** — close DSView and any other program that may hold the analyser. A USB reconnect can clear a device left in a bad state.
+- **Capture is shorter than requested** — the native runtime may stop at a transfer/buffer boundary; the saved summary reports the actual sample count/duration. Use buffer mode and a rate/window combination the device supports.
+- **No tray icon** — Windows may have moved it to the notification overflow; pin it from there.
+- Logs are at `%LOCALAPPDATA%\DSViewMCP\logs\dsviewmcp.log`.
+
+## Licence
+
+The DSView MCP source is MIT. The published bundle also contains a GPL-3.0-or-later build of DSView's `libsigrok4DSL` via pydsview; that runtime and the bundled firmware remain under their own licences, and distributing the combined bundle must comply with the GPL. See `THIRD_PARTY_NOTICES.md` for sources and the GPL text. DSView is a separate GPLv3 application by DreamSourceLab; this project is not affiliated with DreamSourceLab and does not redistribute the DSView GUI.
+
+

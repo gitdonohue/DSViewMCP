@@ -1,0 +1,227 @@
+<Page
+    x:Class="DSViewMCP.App.Pages.DashboardPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+        <StackPanel Padding="28,22,28,32" Spacing="16" MaxWidth="1180" HorizontalAlignment="Stretch">
+
+            <StackPanel Spacing="4">
+                <TextBlock Text="Logic analysis, on tap." Style="{StaticResource PageTitleStyle}" />
+                <TextBlock Style="{StaticResource PageSubtitleStyle}"
+                           Text="A local MCP server that drives a DreamSourceLab analyser headlessly through DSView's libsigrok4DSL runtime. Configure, capture, measure and decode from a prompt — no DSView window required." />
+            </StackPanel>
+
+            <InfoBar x:Name="StatusInfo" IsOpen="False" IsClosable="True" Severity="Warning" />
+
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource CardStyle}" MinHeight="110">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="MCP SERVER" Style="{StaticResource CardTitleStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Ellipse x:Name="McpDot" Width="9" Height="9" Fill="#FF63E699" VerticalAlignment="Center" />
+                            <TextBlock x:Name="McpStateText" Text="Starting…" Style="{StaticResource MetricStyle}" />
+                        </StackPanel>
+                        <TextBlock x:Name="McpDetailText" Style="{StaticResource MutedStyle}" Text="Named pipe" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource CardStyle}" MinHeight="110">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="AI CLIENTS" Style="{StaticResource CardTitleStyle}" />
+                        <TextBlock x:Name="ClientsText" Text="0" Style="{StaticResource MetricStyle}" />
+                        <TextBlock Text="Connected MCP bridges" Style="{StaticResource MutedStyle}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource CardStyle}" MinHeight="110">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="HEADLESS ENGINE" Style="{StaticResource CardTitleStyle}" />
+                        <TextBlock x:Name="DsViewStateText" Text="Checking…" Style="{StaticResource MetricStyle}" />
+                        <TextBlock x:Name="DsViewDetailText" Style="{StaticResource MutedStyle}" Text="—" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="3" Style="{StaticResource CardStyle}" MinHeight="110">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="CAPTURES" Style="{StaticResource CardTitleStyle}" />
+                        <TextBlock x:Name="CaptureCountText" Text="0" Style="{StaticResource MetricStyle}" />
+                        <TextBlock x:Name="LastCaptureText" Style="{StaticResource MutedStyle}" Text="No captures yet" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.35*" />
+                    <ColumnDefinition Width="1*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="Start here" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                        <TextBlock Style="{StaticResource MutedStyle}"
+                                   Text="Connect an AI client once. After that, capturing and decoding is a prompt away — the tray keeps the server alive when this window is closed." />
+                        <Grid ColumnSpacing="8" RowSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Button Content="Capture now" Style="{ThemeResource AccentButtonStyle}" Click="CaptureNow_Click" />
+                            <Button Grid.Column="1" Content="Connect an AI client" Click="Connect_Click" />
+                            <Button Grid.Row="1" Content="Show DSView" Click="ShowDsView_Click" />
+                            <Button Grid.Row="1" Grid.Column="1" Content="Open captures folder" Click="OpenCaptures_Click" />
+                        </Grid>
+                        <Border Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="12">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Tray behaviour" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock Style="{StaticResource MutedStyle}"
+                                           Text="Closing this window hides it to the system tray. Right-click the tray icon for a quick capture, the optional DSView viewer, the captures folder, or Exit." />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Analyser" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                        <Grid ColumnSpacing="8" RowSpacing="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Device" Style="{StaticResource MutedStyle}" />
+                            <TextBlock x:Name="DeviceValueText" Grid.Column="1" Text="—" FontSize="12" TextWrapping="Wrap" />
+                            <TextBlock Grid.Row="1" Text="Rate" Style="{StaticResource MutedStyle}" />
+                            <TextBlock x:Name="RateValueText" Grid.Row="1" Grid.Column="1" Text="—" FontSize="12" />
+                            <TextBlock Grid.Row="2" Text="Window" Style="{StaticResource MutedStyle}" />
+                            <TextBlock x:Name="WindowValueText" Grid.Row="2" Grid.Column="1" Text="—" FontSize="12" />
+                            <TextBlock Grid.Row="3" Text="Mode" Style="{StaticResource MutedStyle}" />
+                            <TextBlock x:Name="ModeValueText" Grid.Row="3" Grid.Column="1" Text="—" FontSize="12" />
+                        </Grid>
+                        <Button Content="Open DSView" Click="ShowDsView_Click" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.15*" />
+                    <ColumnDefinition Width="1*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="8">
+                        <Grid>
+                            <TextBlock Text="Recent captures" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                            <HyperlinkButton Content="View all" HorizontalAlignment="Right" Click="OpenCapturesPage_Click" />
+                        </Grid>
+                        <TextBlock x:Name="RecentEmptyText" Style="{StaticResource MutedStyle}" Text="No captures yet. Run a capture from the Capture page or the tray." />
+                        <ListView x:Name="RecentList" SelectionMode="None" IsItemClickEnabled="True" ItemClick="RecentList_ItemClick"
+                                  MaxHeight="290" HorizontalContentAlignment="Stretch">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="Padding" Value="8,6" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="1">
+                                            <TextBlock Text="{Binding DisplayName}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource MutedStyle}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="1" HorizontalAlignment="Right">
+                                            <TextBlock Text="{Binding CreatedText}" Style="{StaticResource MutedStyle}" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding EdgeText}" Style="{StaticResource MutedStyle}" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Activity" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                        <TextBlock x:Name="ActivityEmptyText" Style="{StaticResource MutedStyle}" Text="MCP connections and tool calls will appear here." />
+                        <ListView x:Name="ActivityView" SelectionMode="None" MaxHeight="310" HorizontalContentAlignment="Stretch">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="Padding" Value="4,5" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Ellipse Width="7" Height="7" Fill="{Binding AccentBrush}" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Spacing="1">
+                                            <TextBlock Text="{Binding Message}" FontSize="12" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource MutedStyle}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding TimeText}" Style="{StaticResource MutedStyle}" VerticalAlignment="Top" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="10">
+                    <Grid>
+                        <TextBlock Text="MCP endpoint" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                        <Button x:Name="CopyConfigButton" Content="Copy config" HorizontalAlignment="Right" Click="CopyConfig_Click" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource MutedStyle}"
+                               Text="Point your AI client at the bridge executable. The bridge forwards tools to this app over a named pipe, so the server keeps running in the tray." />
+                    <Border Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="12">
+                        <TextBlock x:Name="BridgePathText" Style="{StaticResource MonoStyle}" Text="Locating bridge…" />
+                    </Border>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Pipe" Style="{StaticResource MutedStyle}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="PipeValueText" Grid.Column="1" Style="{StaticResource MonoStyle}" Text="dsview-mcp" />
+                    </Grid>
+                    <Button Content="Open connection guide" Click="Connect_Click" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
+
+

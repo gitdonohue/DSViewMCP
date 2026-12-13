@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>DSViewMCP.App</RootNamespace>
+    <AssemblyName>DsViewMCP.App</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Platforms>x64</Platforms>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <Platform Condition="'$(Platform)' == ''">x64</Platform>
+    <UseWinUI>true</UseWinUI>
+    <EnableMsixTooling>false</EnableMsixTooling>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DSViewMCP.Contracts\DSViewMCP.Contracts.csproj" />
+    <ProjectReference Include="..\DSViewMCP.Engine\DSViewMCP.Engine.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\app.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\app.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- WinUI's XAML resources (XBF and the app PRI) are produced by the build but are not
+       automatically included by dotnet publish for an unpackaged app. -->
+  <Target Name="CopyWinUIPublishArtifacts" AfterTargets="Publish">
+    <ItemGroup>
+      <WinUIArtifact Include="$(TargetDir)*.xbf" />
+      <WinUIArtifact Include="$(TargetDir)DsViewMCP.App.pri" Condition="Exists('$(TargetDir)DsViewMCP.App.pri')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(WinUIArtifact)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>
+

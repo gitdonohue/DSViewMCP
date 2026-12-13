@@ -1,0 +1,11 @@
+<UserControl
+    x:Class="DSViewMCP.App.Controls.WaveformView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    MinHeight="150">
+    <Grid x:Name="RootGrid" Background="Transparent" SizeChanged="RootGrid_SizeChanged">
+        <Canvas x:Name="WaveCanvas" />
+        <TextBlock x:Name="EmptyText" Text="No capture selected" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+    </Grid>
+</UserControl>

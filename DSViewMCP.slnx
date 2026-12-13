@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DSViewMCP.App/DSViewMCP.App.csproj" />
+    <Project Path="src/DSViewMCP.Bridge/DSViewMCP.Bridge.csproj" />
+    <Project Path="src/DSViewMCP.Contracts/DSViewMCP.Contracts.csproj" />
+    <Project Path="src/DSViewMCP.Engine/DSViewMCP.Engine.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DSViewMCP.Tests/DSViewMCP.Tests.csproj" />
+  </Folder>
+</Solution>
