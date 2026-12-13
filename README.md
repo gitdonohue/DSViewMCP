@@ -1,27 +1,24 @@
 # DSView MCP
 
-DSView MCP turns a DreamSourceLab logic analyser into a local set of tools an AI assistant can call. It captures **headlessly** through DSView's `libsigrok4DSL` runtime, imports the samples, and serves an MCP server through a small stdio bridge. A WinUI 3 app owns the analyser and keeps running in the notification area when its window is closed.
+DSView MCP turns a DreamSourceLab logic analyser into a local set of tools an AI assistant can call. It captures **headlessly** through DSView's `libsigrok4DSL` runtime, imports the samples, and serves an MCP server over **Streamable HTTP** directly from the WinUI tray app. There is no bridge process and no stdio transport.
 
 ```
 AI client
-  │  MCP over stdio
+  │  MCP over Streamable HTTP
   ▼
-DsViewMCP.Bridge.exe            (MCP server, no UI)
-  │  JSON lines over a named pipe (current user only)
-  ▼
-DsViewMCP.App.exe               (WinUI 3 tray app)
+http://127.0.0.1:5588/mcp        (served by DsViewMCP.App.exe)
   │  P/Invoke
   ▼
 libsigrok4DSL.dll  →  WinUSB  →  DSLogic / DSCope hardware
 ```
 
-There is **no UI Automation** in the capture path and DSView does not need to be open. DSView is only used as an optional viewer and for the WinUSB driver it installs.
+There is **no UI Automation** in the capture path and DSView does not need to be open. DSView is only used as an optional viewer and for the WinUSB driver it installs. The HTTP endpoint is bound to loopback only.
 
 ## What the model can do
 
 | Tool | Purpose |
 | --- | --- |
-| `status` | Headless runtime, connected device, sample rate, window, MCP clients, warnings |
+| `status` | HTTP endpoint, headless runtime, connected device, sample rate, window, warnings |
 | `list_devices` | DSLogic / Demo devices exposed by libsigrok4DSL |
 | `configure` | Device, buffer/stream mode, sample rate, window, channel mode |
 | `capture` | Run a headless acquisition and return a stable `captureId` |
@@ -47,7 +44,7 @@ Example prompts:
 - A DreamSourceLab DSLogic/DSCope analyser and the **WinUSB driver installed by DSView**.
 - [DSView](https://www.dreamsourcelab.com/download/) is recommended for the driver and useful as a visual viewer, but it does not need to be running while capturing.
 - A [pydsview](https://github.com/fankai777/pydsview) Windows `libsigrok4DSL` build (GPL-3.0-or-later) is vendored in `third_party/dsview-native`. It includes the firmware resources and Windows libusb patches needed for headless acquisition.
-- The published build is self-contained (.NET 10 and Windows App SDK 1.8 are bundled).
+- The published build is self-contained (.NET 10, ASP.NET Core and Windows App SDK 1.8 are bundled).
 
 Tested with a DSLogic Plus, DSView 1.3.2 installed for the driver, and Windows 11.
 
@@ -65,11 +62,10 @@ dotnet run --project src\DSViewMCP.App\DSViewMCP.App.csproj
 .\scripts\publish.ps1
 ```
 
-The script publishes both executables and the headless runtime into `publish\DSViewMCP` and creates `publish\DSViewMCP.zip`. Layout after publish:
+The script publishes the app and the headless runtime into `publish\DSViewMCP` and creates `publish\DSViewMCP.zip`. Layout after publish:
 
 ```
 DsViewMCP.App.exe
-DsViewMCP.Bridge.exe
 DsViewNative\
   libsigrok4dsl.dll
   libglib-2.0-0.dll
@@ -78,37 +74,70 @@ DsViewNative\
   res\                 (firmware / FPGA bitstreams)
 ```
 
-The runtime is located from `DSVIEW_NATIVE_DIR`, a `DsViewNative` folder next to the app, `third_party\dsview-native`, or a local pydsview installation.
+The runtime is located from `DSVIEW_NATIVE_DIR`, a `DsViewNative` folder next to the app, `third_party\dsview-native`, or a local pydsview installation. The MCP HTTP server runs inside `DsViewMCP.App.exe`; nothing else needs to be started.
 
 ## Connect an AI client
 
-Run `DsViewMCP.App.exe`, open the **Connect** page, and copy the snippet for your client. Or use this stdio configuration:
+Run `DsViewMCP.App.exe`, keep it in the tray, and point an HTTP-capable MCP client at:
+
+```
+http://127.0.0.1:5588/mcp
+```
+
+The app binds the endpoint to loopback only. Change the port on the **Settings** page; restart the app for the new port to take effect.
+
+- **Claude Code:** merge into `%USERPROFILE%\.claude.json`, or add a project `.mcp.json`:
 
 ```json
 {
   "mcpServers": {
     "dsview": {
-      "command": "C:\\path\\to\\DsViewMCP\\DsViewMCP.Bridge.exe"
+      "type": "http",
+      "url": "http://127.0.0.1:5588/mcp"
     }
   }
 }
 ```
 
-- **Claude Desktop:** merge into `%APPDATA%\Claude\claude_desktop_config.json`, restart Claude.
-- **VS Code / GitHub Copilot:** add `.vscode/mcp.json` with `{"servers":{"dsview":{"type":"stdio","command":"...\\DsViewMCP.Bridge.exe"}}}`.
-- **Cursor:** merge into `%USERPROFILE%\.cursor\mcp.json` (same `mcpServers` shape as Claude).
+- **VS Code / GitHub Copilot:** add `.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "dsview": {
+      "type": "http",
+      "url": "http://127.0.0.1:5588/mcp"
+    }
+  }
+}
+```
+
+- **Cursor:** merge into `%USERPROFILE%\.cursor\mcp.json` (the bare `url` denotes Streamable HTTP):
+
+```json
+{
+  "mcpServers": {
+    "dsview": {
+      "url": "http://127.0.0.1:5588/mcp"
+    }
+  }
+}
+```
+
 - **Codex CLI:** add to `%USERPROFILE%\.codex\config.toml`:
 
 ```toml
 [mcp_servers.dsview]
-command = "C:\\path\\to\\DsViewMCP\\DsViewMCP.Bridge.exe"
+url = "http://127.0.0.1:5588/mcp"
 ```
 
-The bridge starts the tray app if it is not already running. The app opens a named pipe (`dsview-mcp`) restricted to the current Windows user.
+- **Claude Desktop:** its `claude_desktop_config.json` only supports stdio servers, so it cannot point at this HTTP URL directly. Use Claude Code, VS Code, Cursor or Codex for native Streamable HTTP.
+
+The **Connect** page in the app shows the live URL and copy-ready snippets for these clients.
 
 ## Tray behaviour
 
-- Closing the window hides it to the notification area; the MCP server keeps serving.
+- Closing the window hides it to the notification area; the MCP HTTP server keeps serving.
 - Left-click the tray icon to restore the window.
 - Right-click for **Open**, **Capture now**, **Show DSView**, **Open captures folder**, **Copy MCP config**, and **Exit**.
 - **Start with Windows** (Settings) launches the app with `--background`, hidden in the tray.
@@ -130,20 +159,21 @@ Captures live under `%USERPROFILE%\Documents\DSViewMCP\Captures\<timestamp>-<dev
 - Only one program can hold the analyser. Close DSView (or any other capture program) before capturing.
 - Channels are enabled as 0..N-1. `channelMode` is the number of enabled channels (1-16); the runtime selects a suitable device group (buffer: 4/8/16, stream: 3/6/12/16 on DSLogic Plus). Fewer channels allow higher sample rates.
 - The default capture is 6 channels at 50 MHz for 100 ms in buffer mode. The tray quick capture and MCP calls use these settings until changed.
+- Captures created before DSView MCP 0.3.1 were decoded from the native packet as packed samples. Re-capture them after updating; the current decoder handles the LA_CROSS_DATA word layout and USB packet boundaries.
 - The Demo Device uses a fixed demo stimulus; it is useful for smoke tests but is not a substitute for a real signal.
 
 ## Architecture notes
 
-- `DSViewMCP.Contracts` — wire types and JSON protocol shared by app and bridge.
-- `DSViewMCP.Engine` — native `libsigrok4DSL` bindings, capture parsing/metrics, VCD/CSV exporters, UART/SPI/I2C decoders, capture repository, named-pipe API server.
-- `DSViewMCP.App` — WinUI 3 tray app: Dashboard, Capture, Captures, Connect, Settings, About.
-- `DSViewMCP.Bridge` — stdio MCP server using the official MCP C# SDK.
+- `DSViewMCP.Contracts` — wire types and JSON options shared by the app and its MCP tools.
+- `DSViewMCP.Engine` — native `libsigrok4DSL` bindings, capture parsing/metrics, VCD/CSV exporters, UART/SPI/I2C decoders and the capture repository.
+- `DSViewMCP.App` — WinUI 3 tray app plus the in-process MCP Streamable HTTP host (`Services/Mcp`) and the tool implementations: Dashboard, Capture, Captures, Connect, Settings, About.
 - `tests/DSViewMCP.Tests` — CSV parser, native transitions, metrics, preview, UART/SPI/I2C and VCD tests.
 
-The app serializes native device access and keeps the bridge thin: it owns no state, so multiple AI clients share one analyser and one capture library.
+The app serializes native device access and hosts the MCP endpoint itself, so HTTP clients share one analyser and one capture library with no IPC hop.
 
 ## Troubleshooting
 
+- **The MCP URL does not respond** — check that `DsViewMCP.App.exe` is running (including in the tray), then open `http://127.0.0.1:5588/` in a browser. If another program owns the port, change the HTTP port in Settings and restart the app.
 - **"Headless runtime not found"** — ensure `third_party\dsview-native\libsigrok4dsl.dll` exists in development, or `DsViewNative\libsigrok4dsl.dll` next to the published app. `DSVIEW_NATIVE_DIR` can point at any compatible runtime folder.
 - **No device listed** — check the USB cable and the WinUSB driver. DSView's installer binds the driver; [Zadig](https://zadig.akeo.ie/) can bind WinUSB manually.
 - **"Could not open" / device busy** — close DSView and any other program that may hold the analyser. A USB reconnect can clear a device left in a bad state.
@@ -154,5 +184,4 @@ The app serializes native device access and keeps the bridge thin: it owns no st
 ## Licence
 
 The DSView MCP source is MIT. The published bundle also contains a GPL-3.0-or-later build of DSView's `libsigrok4DSL` via pydsview; that runtime and the bundled firmware remain under their own licences, and distributing the combined bundle must comply with the GPL. See `THIRD_PARTY_NOTICES.md` for sources and the GPL text. DSView is a separate GPLv3 application by DreamSourceLab; this project is not affiliated with DreamSourceLab and does not redistribute the DSView GUI.
-
 

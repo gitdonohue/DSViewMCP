@@ -130,34 +130,27 @@ public sealed partial class WaveformView : UserControl
             WaveCanvas.Children.Add(baseline);
 
             var points = new PointCollection();
-            var started = false;
-            var previousTime = 0.0;
-            var previousState = (_transitions[0].States >> ch) & 1;
+            var currentState = (_transitions[0].States >> ch) & 1;
+            var currentY = currentState == 1 ? highY : lowY;
+            points.Add(new Windows.Foundation.Point(labelWidth, currentY));
+
             foreach (var transition in _transitions)
             {
                 var t = transition.TimeSeconds;
                 var state = (transition.States >> ch) & 1;
+                if (state == currentState)
+                {
+                    continue;
+                }
+
                 var x = labelWidth + Math.Clamp(t / Math.Max(_durationSeconds, 1e-12), 0, 1) * plotWidth;
-                var y = state == 1 ? highY : lowY;
-
-                if (!started)
-                {
-                    points.Add(new Windows.Foundation.Point(labelWidth, previousState == 1 ? highY : lowY));
-                    points.Add(new Windows.Foundation.Point(x, previousState == 1 ? highY : lowY));
-                    started = true;
-                }
-
-                if (state != previousState)
-                {
-                    points.Add(new Windows.Foundation.Point(x, y));
-                    previousState = state;
-                }
-
-                previousTime = t;
+                points.Add(new Windows.Foundation.Point(x, currentY));
+                currentState = state;
+                currentY = state == 1 ? highY : lowY;
+                points.Add(new Windows.Foundation.Point(x, currentY));
             }
 
-            var finalY = previousState == 1 ? highY : lowY;
-            points.Add(new Windows.Foundation.Point(width, finalY));
+            points.Add(new Windows.Foundation.Point(width, currentY));
 
             var line = new Polyline
             {

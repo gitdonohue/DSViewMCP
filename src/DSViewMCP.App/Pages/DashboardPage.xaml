@@ -30,15 +30,15 @@
                             <Ellipse x:Name="McpDot" Width="9" Height="9" Fill="#FF63E699" VerticalAlignment="Center" />
                             <TextBlock x:Name="McpStateText" Text="Starting…" Style="{StaticResource MetricStyle}" />
                         </StackPanel>
-                        <TextBlock x:Name="McpDetailText" Style="{StaticResource MutedStyle}" Text="Named pipe" />
+                        <TextBlock x:Name="McpDetailText" Style="{StaticResource MutedStyle}" Text="Starting…" />
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Column="1" Style="{StaticResource CardStyle}" MinHeight="110">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="AI CLIENTS" Style="{StaticResource CardTitleStyle}" />
-                        <TextBlock x:Name="ClientsText" Text="0" Style="{StaticResource MetricStyle}" />
-                        <TextBlock Text="Connected MCP bridges" Style="{StaticResource MutedStyle}" />
+                        <TextBlock Text="MCP TRANSPORT" Style="{StaticResource CardTitleStyle}" />
+                        <TextBlock x:Name="TransportText" Text="HTTP" Style="{StaticResource MetricStyle}" />
+                        <TextBlock Text="Streamable HTTP · loopback" Style="{StaticResource MutedStyle}" />
                     </StackPanel>
                 </Border>
 
@@ -205,17 +205,17 @@
                         <Button x:Name="CopyConfigButton" Content="Copy config" HorizontalAlignment="Right" Click="CopyConfig_Click" />
                     </Grid>
                     <TextBlock Style="{StaticResource MutedStyle}"
-                               Text="Point your AI client at the bridge executable. The bridge forwards tools to this app over a named pipe, so the server keeps running in the tray." />
+                               Text="Point an HTTP MCP client at this URL. The endpoint is served directly by this app and stays available while the window is hidden in the tray." />
                     <Border Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="12">
-                        <TextBlock x:Name="BridgePathText" Style="{StaticResource MonoStyle}" Text="Locating bridge…" />
+                        <TextBlock x:Name="McpUrlText" Style="{StaticResource MonoStyle}" Text="http://127.0.0.1:5588/mcp" />
                     </Border>
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Pipe" Style="{StaticResource MutedStyle}" VerticalAlignment="Center" />
-                        <TextBlock x:Name="PipeValueText" Grid.Column="1" Style="{StaticResource MonoStyle}" Text="dsview-mcp" />
+                        <TextBlock Text="Port" Style="{StaticResource MutedStyle}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="McpPortText" Grid.Column="1" Style="{StaticResource MonoStyle}" Text="5588" />
                     </Grid>
                     <Button Content="Open connection guide" Click="Connect_Click" />
                 </StackPanel>

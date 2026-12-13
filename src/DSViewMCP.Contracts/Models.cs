@@ -3,9 +3,9 @@ namespace DSViewMCP.Contracts;
 public sealed class ServerStatus
 {
     public string AppVersion { get; set; } = "";
-    public string PipeName { get; set; } = "";
-    public bool ApiRunning { get; set; }
-    public int ActiveClients { get; set; }
+    public string McpUrl { get; set; } = "";
+    public int McpPort { get; set; }
+    public bool McpRunning { get; set; }
     public DateTimeOffset StartedAt { get; set; }
     public string CaptureDirectory { get; set; } = "";
     public string SettingsPath { get; set; } = "";

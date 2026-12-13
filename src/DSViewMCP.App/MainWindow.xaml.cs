@@ -184,11 +184,11 @@ public sealed partial class MainWindow : Window
     private void UpdateTitleStatus()
     {
         var status = App.Host.LastStatus;
-        var running = status?.ApiRunning == true;
+        var running = status?.McpRunning == true;
         TitleStatusDot.Fill = new SolidColorBrush(running
             ? Color.FromArgb(255, 99, 230, 153)
-            : Color.FromArgb(255, 255, 183, 77));
-        TitleStatusText.Text = running ? "MCP running" : "Starting…";
+            : Color.FromArgb(255, 255, 99, 99));
+        TitleStatusText.Text = running ? "MCP HTTP running" : "MCP HTTP offline";
 
         if (status?.DsView is { } ds && ds.Installed)
         {

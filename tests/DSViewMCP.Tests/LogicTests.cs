@@ -241,6 +241,27 @@ public sealed class LogicTests
     }
 
     [Fact]
+    public void CrossDataDecodesPerChannelWords()
+    {
+        // Two channels, one 64-sample group. Channel 0 is high for samples 0-1;
+        // channel 1 is high for sample 2 only.
+        var buffer = new byte[16];
+        BitConverter.GetBytes(0b11UL).CopyTo(buffer, 0);
+        BitConverter.GetBytes(0b100UL).CopyTo(buffer, 8);
+
+        var transitions = new List<Transition>();
+        long sampleCount = 0;
+        var previous = -1;
+        LogicDataDecoder.AppendCrossData(buffer, 2, 1_000_000, transitions, ref sampleCount, ref previous);
+
+        Assert.Equal(64, sampleCount);
+        Assert.Equal(3, transitions.Count);
+        Assert.Equal(new Transition(0, 0b01), transitions[0]);
+        Assert.Equal(new Transition(0.000002, 0b10), transitions[1]);
+        Assert.Equal(new Transition(0.000003, 0b00), transitions[2]);
+    }
+
+    [Fact]
     public void VcdExportContainsTransitions()
     {
         var path = WriteCsv(2, 1_000_000, 1000, [(0, 0), (0.00001, 1), (0.00002, 0)]);

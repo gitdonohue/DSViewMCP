@@ -51,7 +51,8 @@ public sealed partial class SettingsPage : Page
         NotificationToggle.IsOn = settings.ShowTrayNotificationOnClose;
         StartupToggle.IsOn = settings.StartWithWindows;
         SettingsPathText.Text = AppPaths.SettingsFile;
-        PipeNameText.Text = settings.PipeName;
+        McpPortBox.Value = settings.McpHttpPort;
+        McpEndpointText.Text = App.Host.McpUrl;
         NativeRuntimeText.Text = FormatRuntimeText();
         NativeRuntimeBox.Text = settings.NativeRuntimeDirectory ?? "";
         UpdateFoundText();
@@ -138,7 +139,7 @@ public sealed partial class SettingsPage : Page
             MinimizeToTrayOnClose = MinimizeToggle.IsOn,
             ShowTrayNotificationOnClose = NotificationToggle.IsOn,
             StartWithWindows = StartupToggle.IsOn,
-            PipeName = settings.PipeName,
+            McpHttpPort = (int)Math.Clamp(double.IsNaN(McpPortBox.Value) ? settings.McpHttpPort : McpPortBox.Value, 1024, 65535),
             PreferCompressedExport = settings.PreferCompressedExport,
         };
 
@@ -151,11 +152,18 @@ public sealed partial class SettingsPage : Page
                 : NativeRuntimeLocator.Find(updated.NativeRuntimeDirectory);
             var runtimeChanged = requestedRuntime is not null &&
                 !string.Equals(App.Host.Controller.Runtime.Directory, requestedRuntime.Directory, StringComparison.OrdinalIgnoreCase);
-            ShowInfo(InfoBarSeverity.Success, runtimeChanged
-                ? requestedRuntime!.Found
-                    ? "Settings saved. Restart DSView MCP to load the selected headless runtime."
-                    : "Settings saved, but that runtime folder has no libsigrok4dsl.dll. The current runtime is still in use."
-                : "Settings saved. The next capture and quick capture will use them.");
+            if (updated.McpHttpPort != App.Host.McpPort)
+            {
+                ShowInfo(InfoBarSeverity.Success, "Settings saved. Restart DSView MCP to serve MCP on the new HTTP port; the current URL stays available until then.");
+            }
+            else
+            {
+                ShowInfo(InfoBarSeverity.Success, runtimeChanged
+                    ? requestedRuntime!.Found
+                        ? "Settings saved. Restart DSView MCP to load the selected headless runtime."
+                        : "Settings saved, but that runtime folder has no libsigrok4dsl.dll. The current runtime is still in use."
+                    : "Settings saved. The next capture and quick capture will use them.");
+            }
             NativeRuntimeText.Text = FormatRuntimeText();
             UpdateFoundText();
         }
@@ -221,6 +229,7 @@ public sealed partial class SettingsPage : Page
         combo.SelectedItem = item ?? combo.Items.FirstOrDefault();
     }
 }
+
 
 
 

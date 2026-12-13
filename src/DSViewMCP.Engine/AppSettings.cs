@@ -5,12 +5,14 @@ namespace DSViewMCP.Engine;
 
 public sealed class AppSettings
 {
+    public const int DefaultMcpHttpPort = 5588;
+
     public string? DsViewPath { get; set; }
     public string? NativeRuntimeDirectory { get; set; }
     public string CaptureDirectory { get; set; } = "";
     public bool MinimizeToTrayOnClose { get; set; } = true;
     public bool StartWithWindows { get; set; }
-    public string PipeName { get; set; } = "dsview-mcp";
+    public int McpHttpPort { get; set; } = DefaultMcpHttpPort;
     public long DefaultSampleRateHz { get; set; } = 50_000_000;
     public double DefaultDurationMs { get; set; } = 100;
     public int DefaultChannelMode { get; set; } = 6;
@@ -128,9 +130,9 @@ public sealed class SettingsStore
                         settings.CaptureDirectory = AppPaths.DefaultCaptureDirectory;
                     }
 
-                    if (string.IsNullOrWhiteSpace(settings.PipeName))
+                    if (settings.McpHttpPort is <= 0 or > 65535)
                     {
-                        settings.PipeName = "dsview-mcp";
+                        settings.McpHttpPort = AppSettings.DefaultMcpHttpPort;
                     }
 
                     return settings;
@@ -165,5 +167,6 @@ public sealed class SettingsStore
         File.Move(temp, path, overwrite: true);
     }
 }
+
 
 

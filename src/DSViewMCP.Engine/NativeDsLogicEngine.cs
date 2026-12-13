@@ -459,6 +459,7 @@ public sealed class NativeDsLogicEngine : IDisposable
         private long _sampleCount;
         private int _unitsize;
         private bool _ended;
+        private byte[] _carry = [];
 
         public CaptureAccumulator(long sampleRate, int channelCount)
         {
@@ -505,7 +506,19 @@ public sealed class NativeDsLogicEngine : IDisposable
                     {
                         PacketCount++;
                         _unitsize = unitsize;
-                        AppendSamples(buffer, unitsize);
+                        if (PacketCount == 1)
+                        {
+                            DsViewMcpLog.Write($"Native logic packet: format={logic.Format}, unitsize={unitsize}, bytes={bytes}, channels={_channelCount}.");
+                        }
+
+                        if (logic.Format == 0)
+                        {
+                            AppendCrossDataPacket(buffer);
+                        }
+                        else
+                        {
+                            AppendPackedPacket(buffer, unitsize);
+                        }
                     }
                 }
                 else if (packet.Type == NativeDsLogicApi.DatafeedEnd)
@@ -526,34 +539,70 @@ public sealed class NativeDsLogicEngine : IDisposable
             }
         }
 
-        private void AppendSamples(byte[] buffer, int unitsize)
+        private void AppendCrossDataPacket(byte[] buffer)
         {
-            var samples = buffer.Length / unitsize;
-            for (var i = 0; i < samples; i++)
+            var groupBytes = _channelCount * 8;
+            if (groupBytes <= 0)
             {
-                var offset = i * unitsize;
-                var mask = 0;
-                for (var b = 0; b < unitsize && b < 4; b++)
-                {
-                    mask |= buffer[offset + b] << (8 * b);
-                }
-
-                if (_previousMask < 0)
-                {
-                    _transitions.Add(new Transition(0, mask));
-                    _previousMask = mask;
-                }
-                else if (mask != _previousMask)
-                {
-                    _transitions.Add(new Transition(_sampleCount / (double)_sampleRate, mask));
-                    _previousMask = mask;
-                }
-
-                _sampleCount++;
+                return;
             }
+
+            var data = JoinCarry(buffer);
+            var complete = data.Length - data.Length % groupBytes;
+            if (complete > 0)
+            {
+                LogicDataDecoder.AppendCrossData(
+                    data.AsSpan(0, complete),
+                    _channelCount,
+                    _sampleRate,
+                    _transitions,
+                    ref _sampleCount,
+                    ref _previousMask);
+            }
+
+            _carry = complete == data.Length ? [] : data[complete..];
+        }
+
+        private void AppendPackedPacket(byte[] buffer, int unitsize)
+        {
+            if (unitsize <= 0)
+            {
+                return;
+            }
+
+            var data = JoinCarry(buffer);
+            var complete = data.Length - data.Length % unitsize;
+            if (complete > 0)
+            {
+                LogicDataDecoder.AppendPacked(
+                    data.AsSpan(0, complete),
+                    unitsize,
+                    _sampleRate,
+                    _transitions,
+                    ref _sampleCount,
+                    ref _previousMask);
+            }
+
+            _carry = complete == data.Length ? [] : data[complete..];
+        }
+
+        private byte[] JoinCarry(byte[] buffer)
+        {
+            if (_carry.Length == 0)
+            {
+                return buffer;
+            }
+
+            var data = new byte[_carry.Length + buffer.Length];
+            _carry.CopyTo(data, 0);
+            buffer.CopyTo(data, _carry.Length);
+            return data;
         }
     }
 }
+
+
+
 
 
 

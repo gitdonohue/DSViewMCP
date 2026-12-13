@@ -21,7 +21,7 @@ The runtime is loaded in-process by DSView MCP. It is not authored by this proje
 
 ## MCP C# SDK
 
-The bridge uses the official Model Context Protocol C# SDK, licensed Apache-2.0:
+The MCP HTTP server uses the official Model Context Protocol C# SDK, licensed Apache-2.0:
 
 - https://github.com/modelcontextprotocol/csharp-sdk
 

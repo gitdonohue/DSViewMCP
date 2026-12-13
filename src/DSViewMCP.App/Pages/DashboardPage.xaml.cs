@@ -23,17 +23,14 @@ public sealed partial class DashboardPage : Page
     public void Refresh()
     {
         var status = App.Host.LastStatus;
-        var bridge = App.Host.BridgePath;
-        BridgePathText.Text = string.IsNullOrWhiteSpace(bridge)
-            ? "DsViewMCP.Bridge.exe was not found. Build or publish the bridge next to the app."
-            : bridge;
-        PipeValueText.Text = status?.PipeName ?? App.Host.Controller.Settings.PipeName;
+        McpUrlText.Text = status?.McpUrl ?? App.Host.McpUrl;
+        McpPortText.Text = (status?.McpPort ?? App.Host.McpPort).ToString();
 
         if (status is null)
         {
             McpStateText.Text = "Starting…";
-            McpDetailText.Text = "Waiting for the API host";
-            ClientsText.Text = "—";
+            McpDetailText.Text = "Waiting for the MCP host";
+            TransportText.Text = "HTTP";
             DsViewStateText.Text = "Checking…";
             DsViewDetailText.Text = "—";
             CaptureCountText.Text = "—";
@@ -41,10 +38,10 @@ public sealed partial class DashboardPage : Page
             return;
         }
 
-        McpStateText.Text = status.ApiRunning ? "Listening" : "Starting…";
-        McpDot.Fill = new SolidColorBrush(status.ApiRunning ? Color.FromArgb(255, 99, 230, 153) : Color.FromArgb(255, 255, 183, 77));
-        McpDetailText.Text = status.PipeName;
-        ClientsText.Text = status.ActiveClients.ToString();
+        McpStateText.Text = status.McpRunning ? "Listening" : "Offline";
+        McpDot.Fill = new SolidColorBrush(status.McpRunning ? Color.FromArgb(255, 99, 230, 153) : Color.FromArgb(255, 255, 99, 99));
+        McpDetailText.Text = status.McpUrl.Replace("http://", "", StringComparison.OrdinalIgnoreCase);
+        TransportText.Text = "HTTP";
         CaptureCountText.Text = status.CaptureCount.ToString();
         LastCaptureText.Text = status.LastCaptureId is null
             ? "No captures yet"
@@ -116,7 +113,7 @@ public sealed partial class DashboardPage : Page
 
     private async void CopyConfig_Click(object sender, RoutedEventArgs e)
     {
-        ClipboardHelper.Copy(McpConfig.Generic(App.Host.BridgePath));
+        ClipboardHelper.Copy(McpConfig.Generic(App.Host.McpUrl));
         var button = (Button)sender;
         button.Content = "Copied";
         await Task.Delay(1500);
@@ -133,6 +130,7 @@ public sealed partial class DashboardPage : Page
         App.Window?.NavigateTo("captures");
     }
 }
+
 
 
 

@@ -1,8 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Windows.ApplicationModel.DataTransfer;
-using Windows.Storage;
-using Windows.System;
 
 namespace DSViewMCP.App.Services;
 
@@ -10,16 +8,10 @@ public static class ClipboardHelper
 {
     public static void Copy(string text)
     {
-        try
-        {
-            var package = new DataPackage();
-            package.SetText(text);
-            Clipboard.SetContent(package);
-        }
-        catch
-        {
-            // Clipboard access can fail if another app is holding it; the text remains visible.
-        }
+        var package = new DataPackage();
+        package.SetText(text);
+        Clipboard.SetContent(package);
+        Clipboard.Flush();
     }
 }
 
@@ -27,62 +19,39 @@ public static class ShellHelper
 {
     public static void OpenFolder(string path)
     {
-        try
+        if (string.IsNullOrWhiteSpace(path))
         {
-            Directory.CreateDirectory(path);
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "explorer.exe",
-                Arguments = $"\"{path}\"",
-                UseShellExecute = true,
-            });
+            return;
         }
-        catch
+
+        Process.Start(new ProcessStartInfo
         {
-            // Opening Explorer is a convenience.
-        }
+            FileName = path,
+            UseShellExecute = true,
+        });
     }
 
-    public static void OpenUrl(string url)
-    {
-        try
+    public static void OpenUrl(string url) =>
+        Process.Start(new ProcessStartInfo
         {
-            _ = Launcher.LaunchUriAsync(new Uri(url));
-        }
-        catch
-        {
-            // Ignore malformed or blocked links.
-        }
-    }
-
-    public static void OpenFile(string path)
-    {
-        try
-        {
-            if (File.Exists(path))
-            {
-                Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
-            }
-        }
-        catch
-        {
-            // Ignore.
-        }
-    }
+            FileName = url,
+            UseShellExecute = true,
+        });
 }
 
 public static class McpConfig
 {
     public sealed record Snippet(string Title, string Description, string ConfigPath, string Content, string Language);
 
-    public static List<Snippet> Create(string bridgePath)
+    public static List<Snippet> Create(string mcpUrl)
     {
-        var escaped = JsonSerializer.Serialize(bridgePath);
-        var claude = $$"""
+        var escaped = JsonSerializer.Serialize(mcpUrl);
+        var claudeCode = $$"""
 {
   "mcpServers": {
     "dsview": {
-      "command": {{escaped}}
+      "type": "http",
+      "url": {{escaped}}
     }
   }
 }
@@ -92,37 +61,45 @@ public static class McpConfig
 {
   "servers": {
     "dsview": {
-      "type": "stdio",
-      "command": {{escaped}}
+      "type": "http",
+      "url": {{escaped}}
     }
   }
 }
 """;
 
-        var cursor = claude;
+        var cursor = $$"""
+{
+  "mcpServers": {
+    "dsview": {
+      "url": {{escaped}}
+    }
+  }
+}
+""";
 
         var codex = $"""
 [mcp_servers.dsview]
-command = {escaped}
+url = {escaped}
 """;
 
         return
         [
             new Snippet(
-                "Claude Desktop",
-                "Merge this into %APPDATA%\\Claude\\claude_desktop_config.json, then restart Claude Desktop.",
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Claude", "claude_desktop_config.json"),
-                claude,
+                "Claude Code",
+                "Merge this into %USERPROFILE%\\.claude.json, or add it to a project .mcp.json. Claude Desktop's own JSON config only supports stdio servers.",
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude.json"),
+                claudeCode,
                 "json"),
             new Snippet(
                 "VS Code / GitHub Copilot",
-                "Add this file at .vscode/mcp.json in a workspace, or use the MCP: Add Server command.",
+                "Add this file at .vscode/mcp.json in a workspace, or use the MCP: Add Server command and choose HTTP.",
                 ".vscode/mcp.json",
                 vscode,
                 "json"),
             new Snippet(
                 "Cursor",
-                "Merge this into %USERPROFILE%\\.cursor\\mcp.json. Cursor uses the same mcpServers shape as Claude.",
+                "Merge this into %USERPROFILE%\\.cursor\\mcp.json. A bare url marks the server as Streamable HTTP.",
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cursor", "mcp.json"),
                 cursor,
                 "json"),
@@ -135,13 +112,12 @@ command = {escaped}
         ];
     }
 
-    public static string Generic(string bridgePath) =>
+    public static string Generic(string mcpUrl) =>
         JsonSerializer.Serialize(new
         {
             mcpServers = new Dictionary<string, object>
             {
-                ["dsview"] = new { command = bridgePath },
+                ["dsview"] = new { type = "http", url = mcpUrl },
             },
         }, new JsonSerializerOptions { WriteIndented = true });
 }
-

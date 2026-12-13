@@ -16,18 +16,18 @@ public sealed partial class ConnectPage : Page
 
     private void LoadSnippets()
     {
-        BridgePathText.Text = string.IsNullOrWhiteSpace(App.Host.BridgePath)
-            ? "DsViewMCP.Bridge.exe was not found."
-            : App.Host.BridgePath;
+        var url = App.Host.McpUrl;
+        McpUrlText.Text = url;
+        _snippets = McpConfig.Create(url);
 
-        if (string.IsNullOrWhiteSpace(App.Host.BridgePath))
+        if (App.Host.LastStatus is { McpRunning: false } status)
         {
-            BridgeInfo.Message = "Build or publish DSViewMCP.Bridge next to the app, then reopen this page. The bridge is the stdio MCP server your AI client launches.";
-            BridgeInfo.IsOpen = true;
-            return;
+            ConnectInfo.Severity = InfoBarSeverity.Error;
+            ConnectInfo.Message = "The MCP HTTP server is not running: " +
+                (status.Warnings.FirstOrDefault(w => w.Contains("MCP HTTP", StringComparison.OrdinalIgnoreCase)) ?? "check the port and logs.");
+            ConnectInfo.IsOpen = true;
         }
 
-        _snippets = McpConfig.Create(App.Host.BridgePath);
         var claude = FindSnippet("Claude");
         var vs = FindSnippet("VS Code");
         var cursor = FindSnippet("Cursor");
@@ -48,19 +48,10 @@ public sealed partial class ConnectPage : Page
         ?? new McpConfig.Snippet(name, "", "", "", "json");
 
     private void CopyGeneric_Click(object sender, RoutedEventArgs e) =>
-        ClipboardHelper.Copy(McpConfig.Generic(App.Host.BridgePath));
+        ClipboardHelper.Copy(McpConfig.Generic(App.Host.McpUrl));
 
-    private void CopyPath_Click(object sender, RoutedEventArgs e) =>
-        ClipboardHelper.Copy(App.Host.BridgePath);
-
-    private void OpenBridgeFolder_Click(object sender, RoutedEventArgs e)
-    {
-        var folder = Path.GetDirectoryName(App.Host.BridgePath);
-        if (!string.IsNullOrWhiteSpace(folder))
-        {
-            ShellHelper.OpenFolder(folder);
-        }
-    }
+    private void CopyUrl_Click(object sender, RoutedEventArgs e) =>
+        ClipboardHelper.Copy(App.Host.McpUrl);
 
     private void CopyClaude_Click(object sender, RoutedEventArgs e) => CopySnippet("Claude");
     private void CopyVsCode_Click(object sender, RoutedEventArgs e) => CopySnippet("VS Code");
@@ -84,9 +75,9 @@ public sealed partial class ConnectPage : Page
             return;
         }
 
-        BridgeInfo.Severity = InfoBarSeverity.Informational;
-        BridgeInfo.Message = $"{(string.IsNullOrWhiteSpace(folder) ? "That config" : folder)} does not exist yet. Install or start the client once, or create the folder and use the snippet above.";
-        BridgeInfo.IsOpen = true;
+        ConnectInfo.Severity = InfoBarSeverity.Informational;
+        ConnectInfo.Message = $"{(string.IsNullOrWhiteSpace(folder) ? "That config" : folder)} does not exist yet. Install or start the client once, or create the folder and use the snippet above.";
+        ConnectInfo.IsOpen = true;
     }
 
     private void CopyPrompt_Click(object sender, RoutedEventArgs e)
@@ -101,5 +92,3 @@ public sealed partial class ConnectPage : Page
         ClipboardHelper.Copy(prompt);
     }
 }
-
-

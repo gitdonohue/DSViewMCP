@@ -9,7 +9,7 @@
             <StackPanel Spacing="4">
                 <TextBlock Text="About" Style="{StaticResource PageTitleStyle}" />
                 <TextBlock Style="{StaticResource PageSubtitleStyle}"
-                           Text="A local headless bridge between AI assistants and a DreamSourceLab logic analyser." />
+                           Text="A local HTTP MCP server for a DreamSourceLab logic analyser." />
             </StackPanel>
 
             <Border Style="{StaticResource CardStyle}">
@@ -31,9 +31,9 @@
                 <StackPanel Spacing="10">
                     <TextBlock Text="Architecture" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
                     <TextBlock Style="{StaticResource MutedStyle}"
-                               Text="AI client  →  DsViewMCP.Bridge.exe (stdio MCP server)  →  named pipe  →  DsViewMCP.App.exe (WinUI tray app)  →  libsigrok4DSL.dll (headless)  →  DSLogic hardware." />
+                               Text="AI client  →  Streamable HTTP (loopback)  →  DsViewMCP.App.exe (WinUI tray app)  →  libsigrok4DSL.dll (headless)  →  DSLogic hardware." />
                     <TextBlock Style="{StaticResource MutedStyle}"
-                               Text="The bridge can start the tray app on demand. Closing the app window hides it; the tray menu keeps the server, quick capture and the optional DSView viewer available. The headless runtime opens the analyser only for the duration of a capture." />
+                               Text="The tray app hosts the MCP endpoint itself, so there is no bridge process and no stdio. Closing the app window hides it; the tray menu keeps the HTTP server, quick capture and the optional DSView viewer available. The headless runtime opens the analyser only for the duration of a capture." />
                     <TextBlock Style="{StaticResource MutedStyle}"
                                Text="Captures are stored as a normalized transition CSV plus a capture.json metadata file. VCD and normalized CSV exports are generated on request." />
                 </StackPanel>
@@ -63,6 +63,8 @@
         </StackPanel>
     </ScrollViewer>
 </Page>
+
+
 
 
 

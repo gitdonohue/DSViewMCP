@@ -70,7 +70,11 @@ public sealed class DsViewController : IDisposable
     public NativeRuntimeLocation Runtime => _runtime;
     public bool IsBusy => _engine.IsCapturing || _operationLock.CurrentCount == 0;
     public bool EngineReady => _engine.Available;
-    public (int ActiveClients, DateTimeOffset StartedAt, string PipeName) ServerState { get; set; } = (0, DateTimeOffset.Now, "dsview-mcp");
+    public string McpUrl { get; set; } = "";
+    public int McpPort { get; set; }
+    public bool McpRunning { get; set; }
+    public string? McpError { get; set; }
+    public DateTimeOffset StartedAt { get; } = DateTimeOffset.Now;
 
     public event EventHandler? StateChanged;
     public event EventHandler<CaptureSummary>? CaptureCompleted;
@@ -300,6 +304,32 @@ public sealed class DsViewController : IDisposable
 
     public IReadOnlyList<CaptureSummary> ListCaptures(int limit = 50) => _repository.List(limit);
 
+    public CaptureListResult GetCaptureList(int limit = 50)
+    {
+        var captures = _repository.List(limit);
+        return new CaptureListResult
+        {
+            Captures = captures.Select(c => new CaptureOverview
+            {
+                Id = c.Id,
+                CreatedAt = c.CreatedAt,
+                Label = c.Label,
+                Device = c.Device,
+                OperationMode = c.OperationMode,
+                ChannelMode = c.ChannelMode,
+                ChannelCount = c.ChannelCount,
+                SampleRateLabel = c.SampleRateLabel,
+                DurationMs = c.DurationMs,
+                EdgeCount = c.EdgeCount,
+                TransitionCount = c.TransitionCount,
+                WarningCount = c.Warnings.Length,
+                HasVcd = !string.IsNullOrWhiteSpace(c.VcdPath),
+            }).ToArray(),
+            Total = captures.Count,
+            CaptureDirectory = CaptureDirectory,
+        };
+    }
+
     public CaptureDetail GetCapture(string id, int previewPoints = 240)
     {
         var record = _repository.Load(id);
@@ -465,13 +495,20 @@ public sealed class DsViewController : IDisposable
             warnings.Add("No DreamSourceLab USB instrument is present. Connect the analyser and check its WinUSB driver.");
         }
 
+        if (!McpRunning)
+        {
+            warnings.Add(McpError is { Length: > 0 }
+                ? "The MCP HTTP server is not running: " + McpError
+                : "The MCP HTTP server is not running.");
+        }
+
         return new ServerStatus
         {
             AppVersion = typeof(DsViewController).Assembly.GetName().Version?.ToString(3) ?? "0.1.0",
-            PipeName = ServerState.PipeName,
-            ApiRunning = true,
-            ActiveClients = ServerState.ActiveClients,
-            StartedAt = ServerState.StartedAt,
+            McpUrl = McpUrl,
+            McpPort = McpPort,
+            McpRunning = McpRunning,
+            StartedAt = StartedAt,
             CaptureDirectory = CaptureDirectory,
             SettingsPath = AppPaths.SettingsFile,
             CaptureCount = GetCaptureCount(),
@@ -624,6 +661,7 @@ public sealed class DsViewController : IDisposable
         _operationLock.Dispose();
     }
 }
+
 
 
 

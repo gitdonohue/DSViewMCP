@@ -9,26 +9,27 @@
             <StackPanel Spacing="4">
                 <TextBlock Text="Connect an AI client" Style="{StaticResource PageTitleStyle}" />
                 <TextBlock Style="{StaticResource PageSubtitleStyle}"
-                           Text="The MCP bridge is a normal stdio server. Point any MCP-capable client at it once; the headless capture runtime stays in the tray app, so restarts of the client do not touch the analyser." />
+                           Text="This app serves MCP over Streamable HTTP. Point any HTTP-capable MCP client at the loopback URL; the headless capture runtime stays in the tray app, so client restarts do not touch the analyser." />
             </StackPanel>
 
-            <InfoBar x:Name="BridgeInfo" IsOpen="False" IsClosable="True" Severity="Warning" />
+            <InfoBar x:Name="ConnectInfo" IsOpen="False" IsClosable="True" Severity="Warning" />
 
             <Border Style="{StaticResource CardStyle}">
                 <StackPanel Spacing="10">
                     <Grid>
-                        <TextBlock Text="Stdio bridge" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
-                        <Button Content="Copy generic config" HorizontalAlignment="Right" Click="CopyGeneric_Click" />
+                        <TextBlock Text="Streamable HTTP endpoint" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                        <Button Content="Copy config" HorizontalAlignment="Right" Click="CopyGeneric_Click" />
                     </Grid>
                     <TextBlock Style="{StaticResource MutedStyle}"
-                               Text="Use this executable as the server command. The bridge reconnects to the running tray app and can start it on demand. Your client's MCP config format only changes the wrapper around this command." />
+                               Text="Use this URL as a remote MCP server. The endpoint is served by the tray app itself; there is no bridge process. Keep DSView MCP running while your client uses it." />
                     <Border Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="12">
-                        <TextBlock x:Name="BridgePathText" Style="{StaticResource MonoStyle}" />
+                        <TextBlock x:Name="McpUrlText" Style="{StaticResource MonoStyle}" Text="http://127.0.0.1:5588/mcp" />
                     </Border>
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Content="Copy bridge path" Click="CopyPath_Click" />
-                        <Button Content="Open bridge folder" Click="OpenBridgeFolder_Click" />
+                        <Button Content="Copy URL" Click="CopyUrl_Click" />
                     </StackPanel>
+                    <TextBlock Style="{StaticResource MutedStyle}"
+                               Text="Claude Desktop's own JSON config only supports stdio servers. Use an HTTP-capable client such as Claude Code, VS Code, Cursor or Codex." />
                 </StackPanel>
             </Border>
 
@@ -37,8 +38,8 @@
             <Expander IsExpanded="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                 <Expander.Header>
                     <StackPanel Spacing="2">
-                        <TextBlock Text="Claude Desktop" FontWeight="SemiBold" />
-                        <TextBlock Text="claude_desktop_config.json" Style="{StaticResource MutedStyle}" />
+                        <TextBlock Text="Claude Code" FontWeight="SemiBold" />
+                        <TextBlock Text=".claude.json or .mcp.json" Style="{StaticResource MutedStyle}" />
                     </StackPanel>
                 </Expander.Header>
                 <StackPanel Spacing="10">
@@ -185,6 +186,7 @@
         </StackPanel>
     </ScrollViewer>
 </Page>
+
 
 
 

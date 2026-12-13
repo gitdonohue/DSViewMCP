@@ -53,6 +53,18 @@
 
             <Border Style="{StaticResource CardStyle}">
                 <StackPanel Spacing="12">
+                    <TextBlock Text="MCP server" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                    <NumberBox x:Name="McpPortBox" Header="HTTP port" Minimum="1024" Maximum="65535"
+                               SmallChange="1" SpinButtonPlacementMode="Compact" />
+                    <TextBlock Text="Streamable HTTP endpoint" Style="{StaticResource CardTitleStyle}" />
+                    <TextBlock x:Name="McpEndpointText" Style="{StaticResource MonoStyle}" />
+                    <TextBlock Style="{StaticResource MutedStyle}"
+                               Text="The server binds to loopback only. Restart DSView MCP after changing the port; the URL in Connect follows the running server." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="12">
                     <TextBlock Text="Defaults" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
                     <ComboBox x:Name="DefaultOperationCombo" Header="Operation mode" HorizontalAlignment="Stretch">
                         <ComboBoxItem Content="Buffer — bounded capture" Tag="buffer" />
@@ -84,8 +96,6 @@
                     <TextBlock Text="Files" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
                     <TextBlock Text="Settings" Style="{StaticResource CardTitleStyle}" />
                     <TextBlock x:Name="SettingsPathText" Style="{StaticResource MonoStyle}" />
-                    <TextBlock Text="MCP pipe" Style="{StaticResource CardTitleStyle}" Margin="0,6,0,0" />
-                    <TextBlock x:Name="PipeNameText" Style="{StaticResource MonoStyle}" />
                     <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
                         <Button Content="Open settings folder" Click="OpenSettingsFolder_Click" />
                         <Button Content="Open captures folder" Click="OpenCaptures_Click" />

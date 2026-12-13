@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using DSViewMCP.Contracts;
 using DSViewMCP.Engine;
+using DSViewMCP.App.Services.Mcp;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Media;
 using DSViewMCP.App;
@@ -39,6 +40,8 @@ public sealed record ActivityItem(DateTimeOffset At, string Kind, string Message
 public sealed class AppHost : IAsyncDisposable
 {
     private readonly DispatcherQueue _dispatcher;
+    private readonly McpActivitySink _mcpActivity = new();
+    private readonly McpHttpServer _mcpServer;
     private DispatcherQueueTimer? _statusTimer;
     private ServerStatus? _lastStatus;
     private bool _quickCaptureRunning;
@@ -48,18 +51,19 @@ public sealed class AppHost : IAsyncDisposable
     {
         _dispatcher = dispatcher;
         Controller = new DsViewController();
-        BridgePath = FindBridgePath() ?? "";
-        ApiServer = new NamedPipeApiServer(Controller.Settings.PipeName, Controller);
-        ApiServer.Activity += OnApiActivity;
+        _mcpServer = new McpHttpServer(Controller, _mcpActivity);
+        _mcpActivity.Reported += OnMcpActivity;
         Controller.CaptureCompleted += OnCaptureCompleted;
         Controller.StateChanged += (_, _) => _ = RefreshStatusAsync();
     }
 
     public DsViewController Controller { get; }
-    public NamedPipeApiServer ApiServer { get; }
     public ObservableCollection<ActivityItem> Activity { get; } = [];
     public ObservableCollection<CaptureRow> RecentCaptures { get; } = [];
-    public string BridgePath { get; }
+    public string McpUrl => _mcpServer.Url;
+    public int McpPort => _mcpServer.Port;
+    public string? McpError => _mcpServer.LastError;
+
     public TrayIcon? Tray { get; private set; }
     public MainWindow? Window { get; private set; }
     public ServerStatus? LastStatus => _lastStatus;
@@ -75,13 +79,35 @@ public sealed class AppHost : IAsyncDisposable
     public async Task StartAsync()
     {
         DsViewMcpLog.Write("AppHost.StartAsync begin.");
-        ApiServer.Start();
-        AddActivity(new ActivityItem(DateTimeOffset.Now, "server", "DSView MCP started. The MCP server is listening and the window can be closed to the tray.", null, null, true));
+        await StartMcpServerAsync();
+        AddActivity(new ActivityItem(DateTimeOffset.Now, "server",
+            $"DSView MCP started. The MCP HTTP server is listening at {McpUrl}; the window can be closed to the tray.", null, null, true));
         await RefreshStatusAsync();
         StartStatusTimer();
         DsViewMcpLog.Write("AppHost.StartAsync status refresh complete.");
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await RefreshCapturesAsync(cts.Token);
+    }
+
+    private async Task StartMcpServerAsync()
+    {
+        try
+        {
+            await _mcpServer.StartAsync(Controller.Settings.McpHttpPort);
+            Controller.McpUrl = _mcpServer.Url;
+            Controller.McpPort = _mcpServer.Port;
+            Controller.McpRunning = true;
+            Controller.McpError = null;
+        }
+        catch (Exception ex)
+        {
+            Controller.McpUrl = $"http://127.0.0.1:{Controller.Settings.McpHttpPort}/mcp";
+            Controller.McpPort = Controller.Settings.McpHttpPort;
+            Controller.McpRunning = false;
+            Controller.McpError = ex.Message;
+            AddActivity(new ActivityItem(DateTimeOffset.Now, "server",
+                "MCP HTTP server failed to start: " + ex.Message, null, null, false));
+        }
     }
 
     public void AttachWindow(MainWindow window)
@@ -96,7 +122,7 @@ public sealed class AppHost : IAsyncDisposable
         Tray.OpenCapturesRequested += () => ShellHelper.OpenFolder(Controller.CaptureDirectory);
         Tray.CopyConfigRequested += () =>
         {
-            ClipboardHelper.Copy(McpConfig.Generic(BridgePath));
+            ClipboardHelper.Copy(McpConfig.Generic(McpUrl));
             Tray.ShowBalloon("MCP config copied", "Paste it into your AI client's MCP configuration.");
         };
         Tray.ExitRequested += () => _ = ExitAsync();
@@ -125,13 +151,14 @@ public sealed class AppHost : IAsyncDisposable
         Tray = null;
         try
         {
-            await ApiServer.DisposeAsync();
+            await _mcpServer.StopAsync();
         }
         catch
         {
             // Best effort shutdown.
         }
 
+        Controller.McpRunning = false;
         Controller.Dispose();
         Window?.CloseForExit();
         Microsoft.UI.Xaml.Application.Current.Exit();
@@ -232,9 +259,15 @@ public sealed class AppHost : IAsyncDisposable
         });
     }
 
-    private void OnApiActivity(object? sender, ApiActivity activity)
+    private void OnMcpActivity(object? sender, McpToolActivity activity)
     {
-        AddActivity(new ActivityItem(activity.At, activity.Kind, activity.Message, activity.Tool, activity.DurationMs, activity.Ok));
+        AddActivity(new ActivityItem(
+            activity.At,
+            "tool",
+            activity.Ok ? $"MCP tool {activity.Tool}." : $"MCP tool {activity.Tool} failed: {activity.Error}",
+            activity.Tool,
+            activity.DurationMs,
+            activity.Ok));
     }
 
     private void OnCaptureCompleted(object? sender, CaptureSummary summary)
@@ -273,47 +306,7 @@ public sealed class AppHost : IAsyncDisposable
         var device = ds?.Device is { Length: > 0 } d ? d : "no device";
         Tray.SetTooltip(Controller.IsBusy
             ? "DSView MCP — working…"
-            : $"DSView MCP — {device} · {(_lastStatus?.ActiveClients ?? 0)} client(s)");
-    }
-
-    private static string? FindBridgePath()
-    {
-        var candidates = new List<string>
-        {
-            Path.Combine(AppContext.BaseDirectory, "DsViewMCP.Bridge.exe"),
-            Path.Combine(AppContext.BaseDirectory, "..", "DsViewMCP.Bridge", "DsViewMCP.Bridge.exe"),
-        };
-
-        var current = new DirectoryInfo(AppContext.BaseDirectory);
-        for (var i = 0; i < 6 && current is not null; i++, current = current.Parent)
-        {
-            var bridgeProject = Path.Combine(current.FullName, "src", "DSViewMCP.Bridge");
-            if (Directory.Exists(bridgeProject))
-            {
-                try
-                {
-                    candidates.AddRange(Directory.EnumerateFiles(bridgeProject, "DsViewMCP.Bridge.exe", SearchOption.AllDirectories));
-                }
-                catch
-                {
-                    // Ignore enumeration issues in development layouts.
-                }
-            }
-        }
-
-        return candidates
-            .Select(c =>
-            {
-                try
-                {
-                    return Path.GetFullPath(c);
-                }
-                catch
-                {
-                    return c;
-                }
-            })
-            .FirstOrDefault(File.Exists);
+            : $"DSView MCP — {device} · HTTP {(_lastStatus?.McpRunning == true ? "ready" : "offline")}");
     }
 
     public async ValueTask DisposeAsync()
@@ -327,10 +320,12 @@ public sealed class AppHost : IAsyncDisposable
         _statusTimer?.Stop();
         Tray?.Dispose();
         Tray = null;
-        await ApiServer.DisposeAsync();
+        _mcpActivity.Reported -= OnMcpActivity;
+        await _mcpServer.DisposeAsync();
         Controller.Dispose();
     }
 }
+
 
 
 
