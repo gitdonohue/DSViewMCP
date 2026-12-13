@@ -32,8 +32,9 @@
                         <ComboBox x:Name="SampleRateCombo" Header="Sample rate" HorizontalAlignment="Stretch" SelectedIndex="4" />
                         <ComboBox x:Name="DurationCombo" Header="Capture window" HorizontalAlignment="Stretch" SelectedIndex="2" />
                         <ComboBox x:Name="ChannelModeCombo" Header="Channels" HorizontalAlignment="Stretch" SelectedIndex="0" />
+                        <CheckBox x:Name="RleCheckBox" Content="RLE compression (buffer mode)" />
                         <TextBlock Style="{StaticResource MutedStyle}"
-                                   Text="Buffer mode stores samples in the analyser and finishes automatically. Stream mode streams samples to the PC until the sample limit or timeout; keep captures short at high rates." />
+                                   Text="Without RLE, buffer mode is limited by analyser memory; if the window does not fit, the capture is clamped and a warning is shown. Enable RLE to fit longer buffer windows when the signal compresses well. Stream mode also allows longer windows, but keep captures short at high rates." />
                         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <Button x:Name="CaptureButton" Content="Capture" Style="{ThemeResource AccentButtonStyle}" Click="CaptureButton_Click" />
                             <Button x:Name="CancelButton" Content="Cancel" Visibility="Collapsed" Click="CancelButton_Click" />
@@ -114,4 +115,7 @@
         </StackPanel>
     </ScrollViewer>
 </Page>
+
+
+
 

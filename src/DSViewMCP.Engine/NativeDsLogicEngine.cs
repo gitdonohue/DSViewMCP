@@ -11,6 +11,7 @@ public sealed class NativeCaptureRequest
     public long SampleRateHz { get; init; } = 50_000_000;
     public double DurationMs { get; init; } = 100;
     public int ChannelCount { get; init; } = 6;
+    public bool UseRle { get; init; }
     public int TimeoutMs { get; init; } = 60_000;
 }
 
@@ -22,6 +23,7 @@ public sealed class NativeCaptureResult
     public required string Device { get; init; }
     public required string OperationMode { get; init; }
     public required int ChannelMode { get; init; }
+    public bool Rle { get; init; }
     public string[] Warnings { get; init; } = [];
 }
 
@@ -199,11 +201,55 @@ public sealed class NativeDsLogicEngine : IDisposable
                 }
             }
 
+            var durationLimited = false;
             var limit = (long)Math.Round(sampleRate * Math.Max(0.001, request.DurationMs / 1000.0));
             limit = Math.Clamp(limit, 256, MaxSamples);
             if (limit == MaxSamples && sampleRate * request.DurationMs / 1000.0 > MaxSamples)
             {
                 warnings.Add($"The capture was capped at {MaxSamples:N0} samples.");
+                durationLimited = true;
+            }
+
+            for (var ch = 0; ch < 16; ch++)
+            {
+                NativeDsLogicApi.EnableChannel(ch, ch < channelCount);
+            }
+
+            var useRle = false;
+            if (request.UseRle && !isDemo)
+            {
+                if (operationMode != "buffer")
+                {
+                    warnings.Add("RLE compression applies to buffer captures only; stream mode was left uncompressed.");
+                }
+                else
+                {
+                    var rleRc = NativeDsLogicApi.SetBoolConfig(NativeDsLogicApi.ConfRle, true);
+                    var rleReadback = NativeDsLogicApi.GetBoolConfig(NativeDsLogicApi.ConfRle);
+                    DsViewMcpLog.Write($"RLE enable: rc={rleRc}, readback={rleReadback}.");
+                    useRle = rleRc == 0 && rleReadback;
+                    if (!useRle)
+                    {
+                        warnings.Add("RLE compression could not be enabled for the current device or channel mode; the capture was left uncompressed.");
+                    }
+                }
+            }
+
+            if (!isDemo && !useRle)
+            {
+                NativeDsLogicApi.SetBoolConfig(NativeDsLogicApi.ConfRle, false);
+            }
+
+            if (!isDemo && operationMode == "buffer" && !useRle)
+            {
+                var hardwareDepth = (long)NativeDsLogicApi.GetUInt64Config(NativeDsLogicApi.ConfHwDepth);
+                if (hardwareDepth > 0 && limit > hardwareDepth)
+                {
+                    var depthMs = hardwareDepth * 1000.0 / sampleRate;
+                    warnings.Add($"Buffer memory holds about {depthMs:0.#} ms at {SiUnits.FormatFrequency(sampleRate)} and {channelCount} channels; the capture was limited to {hardwareDepth:N0} samples. Enable RLE compression or use stream mode for longer windows.");
+                    limit = hardwareDepth;
+                    durationLimited = true;
+                }
             }
 
             DsViewMcpLog.Write($"Native capture: device='{device.Model}' mode={operationMode} channels={channelCount} rate={sampleRate} limit={limit}.");
@@ -211,11 +257,6 @@ public sealed class NativeDsLogicEngine : IDisposable
             if (rateRc != 0 || limitRc != 0)
             {
                 warnings.Add($"One or more capture settings were adjusted by the driver (rate {rateRc}, limit {limitRc}).");
-            }
-
-            for (var ch = 0; ch < 16; ch++)
-            {
-                NativeDsLogicApi.EnableChannel(ch, ch < channelCount);
             }
 
             var validChannels = (int)NativeDsLogicApi.GetInt16Config(NativeDsLogicApi.ConfValidChannelCount);
@@ -299,7 +340,7 @@ public sealed class NativeDsLogicEngine : IDisposable
                 accumulator.Transitions);
 
             var actualDuration = accumulator.SampleCount * 1000.0 / sampleRate;
-            if (Math.Abs(actualDuration - request.DurationMs) / Math.Max(1, request.DurationMs) > 0.05)
+            if (!durationLimited && Math.Abs(actualDuration - request.DurationMs) / Math.Max(1, request.DurationMs) > 0.05)
             {
                 warnings.Add($"Requested window: {request.DurationMs:0.###} ms; captured {actualDuration:0.###} ms.");
             }
@@ -312,6 +353,7 @@ public sealed class NativeDsLogicEngine : IDisposable
                 Device = device.Model,
                 OperationMode = isDemo ? "demo" : operationMode,
                 ChannelMode = isDemo ? actualChannelCount : channelCount,
+                Rle = useRle,
                 Warnings = [.. warnings],
             };
         }
@@ -600,6 +642,12 @@ public sealed class NativeDsLogicEngine : IDisposable
         }
     }
 }
+
+
+
+
+
+
 
 
 

@@ -18,6 +18,7 @@ public sealed class DsViewConfigureOutcome
     public DsViewSessionInfo Info { get; init; } = new();
     public string OperationMode { get; init; } = "buffer";
     public int ChannelMode { get; init; } = 16;
+    public bool Rle { get; init; }
     public string[] Warnings { get; init; } = [];
 }
 
@@ -37,6 +38,7 @@ public sealed class DsViewController : IDisposable
     private string? _device;
     private string _operationMode;
     private int _channelMode;
+    private bool _useRle;
     private long _sampleRateHz;
     private double _durationMs;
     private string? _lastCaptureId;
@@ -53,6 +55,7 @@ public sealed class DsViewController : IDisposable
         _dsViewViewer = DsViewLocator.Find(_settingsStore.Current.DsViewPath);
         _operationMode = NormalizeMode(_settingsStore.Current.DefaultOperationMode);
         _channelMode = _settingsStore.Current.DefaultChannelMode;
+        _useRle = _settingsStore.Current.DefaultRle;
         _sampleRateHz = _settingsStore.Current.DefaultSampleRateHz;
         _durationMs = _settingsStore.Current.DefaultDurationMs;
         _lastCaptureId = _repository.GetLatestSummary()?.Id;
@@ -165,6 +168,12 @@ public sealed class DsViewController : IDisposable
             var device = ChooseDevice(devices, request.Device ?? _device);
             var operationMode = NormalizeMode(request.OperationMode ?? _operationMode);
             var channelCount = NormalizeChannelCount(request.ChannelMode ?? _channelMode);
+            var useRle = request.Rle ?? _useRle;
+            if (device.IsDemo)
+            {
+                useRle = false;
+            }
+
             var sampleRate = request.SampleRateHz is > 0
                 ? SiUnits.NearestSupportedSampleRate(request.SampleRateHz.Value, channelCount, operationMode)
                 : _sampleRateHz;
@@ -186,6 +195,7 @@ public sealed class DsViewController : IDisposable
                 _device = device.Model;
                 _operationMode = operationMode;
                 _channelMode = channelCount;
+                _useRle = useRle;
                 _sampleRateHz = sampleRate;
                 _durationMs = Math.Clamp(durationMs, 0.01, 600_000);
             }
@@ -196,6 +206,7 @@ public sealed class DsViewController : IDisposable
                 Info = BuildSessionInfo(device),
                 OperationMode = operationMode,
                 ChannelMode = channelCount,
+                Rle = useRle,
                 Warnings = [.. warnings],
             };
         }
@@ -223,10 +234,12 @@ public sealed class DsViewController : IDisposable
                 ? SiUnits.NearestSupportedSampleRate(request.SampleRateHz.Value, channelCount, operationMode)
                 : _sampleRateHz;
             var durationMs = request.DurationMs is > 0 ? request.DurationMs.Value : _durationMs;
+            var useRle = request.UseRle ?? _useRle;
             if (device.IsDemo)
             {
                 sampleRate = 25_000_000;
                 durationMs = 5.24;
+                useRle = false;
             }
 
             var effective = new CaptureRequest
@@ -238,10 +251,11 @@ public sealed class DsViewController : IDisposable
                 SampleRateHz = sampleRate,
                 DurationMs = durationMs,
                 ChannelMode = channelCount,
+                UseRle = useRle,
                 TimeoutMs = request.TimeoutMs,
             };
 
-            DsViewMcpLog.Write($"Headless capture requested: {effective.OperationMode} {durationMs} ms at {sampleRate} Hz, {channelCount} ch, device='{device.Model}'.");
+            DsViewMcpLog.Write($"Headless capture requested: {effective.OperationMode} {durationMs} ms at {sampleRate} Hz, {channelCount} ch, RLE={useRle}, device='{device.Model}'.");
             var result = await _engine.CaptureAsync(new NativeCaptureRequest
             {
                 Device = device.Model,
@@ -249,6 +263,7 @@ public sealed class DsViewController : IDisposable
                 SampleRateHz = sampleRate,
                 DurationMs = durationMs,
                 ChannelCount = channelCount,
+                UseRle = useRle,
                 TimeoutMs = request.TimeoutMs,
             }, token).ConfigureAwait(false);
 
@@ -258,6 +273,7 @@ public sealed class DsViewController : IDisposable
                 result.Device,
                 result.OperationMode,
                 result.ChannelMode,
+                result.Rle,
                 result.Warnings);
 
             lock (_stateLock)
@@ -265,6 +281,7 @@ public sealed class DsViewController : IDisposable
                 _device = result.Device;
                 _operationMode = result.OperationMode;
                 _channelMode = result.ChannelMode;
+                _useRle = result.Rle;
                 _sampleRateHz = result.SampleRateHz;
                 _durationMs = durationMs;
             }
@@ -453,6 +470,7 @@ public sealed class DsViewController : IDisposable
     {
         _settingsStore.Save(settings);
         _repository.SetRootDirectory(settings.CaptureDirectory);
+        _useRle = settings.DefaultRle;
         _dsViewViewer = DsViewLocator.Find(settings.DsViewPath);
         var newRuntime = NativeRuntimeLocator.Find(settings.NativeRuntimeDirectory);
         if (!string.Equals(newRuntime.Directory, _runtime.Directory, StringComparison.OrdinalIgnoreCase))
@@ -530,6 +548,7 @@ public sealed class DsViewController : IDisposable
             DurationMs = _durationMs,
             ChannelMode = _channelMode,
             EngineReady = _engine.Available,
+            Rle = _useRle,
         };
     }
 

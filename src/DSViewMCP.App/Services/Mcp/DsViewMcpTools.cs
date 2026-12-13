@@ -40,13 +40,14 @@ public sealed class DsViewMcpTools
         RunAsync("get_configuration", () => _controller.GetConfigurationAsync(cancellationToken), cancellationToken);
 
     [McpServerTool(Name = "configure", Title = "Configure the logic analyser")]
-    [Description("Configure the headless capture settings used by the next capture. operationMode is 'buffer' (analyser memory, bounded by durationMs) or 'stream' (samples streamed to the PC). channelMode is the number of enabled channels (1-16); fewer channels allow higher sample rates. Capture is headless: the DSView window never needs to open.")]
+    [Description("Configure the headless capture settings used by the next capture. operationMode is 'buffer' (analyser memory, bounded by durationMs) or 'stream' (samples streamed to the PC). channelMode is the number of enabled channels (1-16); fewer channels allow higher sample rates. Capture is headless: the DSView window never needs to open. Set rle=true to enable hardware RLE compression for longer buffer captures.")]
     public Task<string> Configure(
         [Description("Device name from list_devices, for example 'DSLogic Plus' or 'Demo Device'. Leave null to keep the current device.")] string? device = null,
         [Description("'buffer' for a bounded capture, or 'stream' for continuous capture until stop. Defaults to the app setting.")] string? operationMode = null,
         [Description("Requested sample rate in Hz, for example 1000000 or 50000000. The nearest rate supported by the selected channel mode is used.")] long? sampleRateHz = null,
         [Description("Capture window in milliseconds, for example 100. In buffer mode the analyser stops after this window; in stream mode a matching sample limit stops the transfer.")] double? durationMs = null,
         [Description("Number of enabled channels (1-16). The runtime picks a device channel group that can hold them; fewer channels allow higher sample rates.")] int? channelMode = null,
+        [Description("Enable hardware RLE compression for buffer captures. This can store a longer window in analyser memory; the data is decompressed transparently. Ignored for stream mode or unsupported devices.")] bool? rle = null,
         CancellationToken cancellationToken = default) =>
         RunAsync("configure", () => _controller.ConfigureAsync(new ConfigureRequest
         {
@@ -55,10 +56,11 @@ public sealed class DsViewMcpTools
             SampleRateHz = sampleRateHz,
             DurationMs = durationMs,
             ChannelMode = channelMode,
+            Rle = rle,
         }, cancellationToken), cancellationToken);
 
     [McpServerTool(Name = "capture", Title = "Capture logic analyser data")]
-    [Description("Run a headless capture through DSView's libsigrok4DSL runtime and import it. Returns a captureId plus channel edge counts, estimated frequencies, duty cycles and timing metadata. Use buffer mode with durationMs for a reliable bounded capture. Typical example: sampleRateHz=1000000, durationMs=100, channelMode=8. DSView does not need to be open; only one program can hold the analyser.")]
+    [Description("Run a headless capture through DSView's libsigrok4DSL runtime and import it. Returns a captureId plus channel edge counts, estimated frequencies, duty cycles and timing metadata. Use buffer mode with durationMs for a reliable bounded capture. Typical example: sampleRateHz=1000000, durationMs=100, channelMode=8. DSView does not need to be open; only one program can hold the analyser. Set useRle=true for hardware RLE compression and longer buffer windows.")]
     public async Task<string> Capture(
         [Description("Short human-readable label stored with the capture.")] string? label = null,
         [Description("Optional notes about the signal or test, stored with the capture.")] string? notes = null,
@@ -67,6 +69,7 @@ public sealed class DsViewMcpTools
         [Description("Requested sample rate in Hz. Defaults to the app setting (50 MHz).")] long? sampleRateHz = null,
         [Description("Capture window in milliseconds for buffer mode, or stream duration for stream mode. Defaults to the app setting (100 ms).")] double? durationMs = null,
         [Description("Number of enabled channels (1-16). The runtime picks a device channel group that can hold them. Defaults to the app setting (6).")] int? channelMode = null,
+        [Description("Enable hardware RLE compression for buffer captures, allowing a longer window in analyser memory. Omit to use the app setting; it is ignored in stream mode or when unsupported.")] bool? useRle = null,
         [Description("Maximum time to wait for the capture, in milliseconds.")] int timeoutMs = 60000,
         CancellationToken cancellationToken = default)
     {
@@ -82,6 +85,7 @@ public sealed class DsViewMcpTools
                 SampleRateHz = sampleRateHz,
                 DurationMs = durationMs,
                 ChannelMode = channelMode,
+                UseRle = useRle,
                 TimeoutMs = timeoutMs,
             }, cancellationToken).ConfigureAwait(false);
             Report("capture", started, true);
@@ -284,3 +288,5 @@ public sealed class DsViewMcpTools
 
     private static string Json<T>(T value) => JsonSerializer.Serialize(value, JsonDefaults.Pretty);
 }
+
+

@@ -47,6 +47,7 @@ public sealed partial class SettingsPage : Page
         Select(DefaultRateCombo, settings.DefaultSampleRateHz);
         DefaultDurationBox.Value = settings.DefaultDurationMs;
         Select(DefaultChannelCombo, settings.DefaultChannelMode);
+        RleToggle.IsOn = settings.DefaultRle;
         MinimizeToggle.IsOn = settings.MinimizeToTrayOnClose;
         NotificationToggle.IsOn = settings.ShowTrayNotificationOnClose;
         StartupToggle.IsOn = settings.StartWithWindows;
@@ -136,6 +137,7 @@ public sealed partial class SettingsPage : Page
             DefaultSampleRateHz = (DefaultRateCombo.SelectedItem as ComboBoxItem)?.Tag is long hz ? hz : 50_000_000,
             DefaultDurationMs = double.IsNaN(DefaultDurationBox.Value) ? 100 : DefaultDurationBox.Value,
             DefaultChannelMode = (DefaultChannelCombo.SelectedItem as ComboBoxItem)?.Tag is int ch ? ch : 6,
+            DefaultRle = RleToggle.IsOn,
             MinimizeToTrayOnClose = MinimizeToggle.IsOn,
             ShowTrayNotificationOnClose = NotificationToggle.IsOn,
             StartWithWindows = StartupToggle.IsOn,
@@ -229,6 +231,7 @@ public sealed partial class SettingsPage : Page
         combo.SelectedItem = item ?? combo.Items.FirstOrDefault();
     }
 }
+
 
 
 

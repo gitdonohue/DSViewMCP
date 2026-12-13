@@ -17,6 +17,7 @@ public sealed class AppSettings
     public double DefaultDurationMs { get; set; } = 100;
     public int DefaultChannelMode { get; set; } = 6;
     public string DefaultOperationMode { get; set; } = "buffer";
+    public bool DefaultRle { get; set; }
     public bool PreferCompressedExport { get; set; } = true;
     public bool ShowTrayNotificationOnClose { get; set; } = true;
 }

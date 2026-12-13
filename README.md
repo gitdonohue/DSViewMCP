@@ -153,13 +153,14 @@ Captures live under `%USERPROFILE%\Documents\DSViewMCP\Captures\<timestamp>-<dev
 
 ## Capture notes
 
-- **Buffer mode** stores samples in the analyser's memory and finishes automatically. It is the default and is usually the right choice for prompt-driven captures.
+- **Buffer mode** stores samples in the analyser's memory and finishes automatically. Without RLE, the window is limited by analyser memory (for a DSLogic Plus at 50 MHz and 6 channels, about 895 ms); longer requests are clamped and return a warning. Use RLE compression or stream mode for longer windows.
 - **Stream mode** streams samples to the PC. Keep the window short or lower the sample rate; USB bandwidth and RAM limit the capture.
+- **RLE compression** is a hardware buffer-mode option. It stores repeated runs compactly, so a DSLogic Plus can hold a longer window than its raw sample depth (for example 1 s at 50 MHz/6 ch or 5 s at 10 MHz/6 ch). Compression effectiveness depends on the signal; the summary reports the actual sample count and duration. Enable it with the Capture page checkbox or the MCP `useRle` argument.
 - The MCP request specifies a sample rate and duration; the native runtime sets a sample limit and reports the **actual** sample count and duration in the capture summary. Buffer/transfer granularity can make the actual window slightly different.
 - Only one program can hold the analyser. Close DSView (or any other capture program) before capturing.
 - Channels are enabled as 0..N-1. `channelMode` is the number of enabled channels (1-16); the runtime selects a suitable device group (buffer: 4/8/16, stream: 3/6/12/16 on DSLogic Plus). Fewer channels allow higher sample rates.
 - The default capture is 6 channels at 50 MHz for 100 ms in buffer mode. The tray quick capture and MCP calls use these settings until changed.
-- Captures created before DSView MCP 0.3.1 were decoded from the native packet as packed samples. Re-capture them after updating; the current decoder handles the LA_CROSS_DATA word layout and USB packet boundaries.
+- Captures created before DSView MCP 0.3.2 could include an invalid prefix when the requested window exceeded the analyser buffer or used the earlier packet decoder. Re-capture them after updating; the current decoder handles LA_CROSS_DATA, USB packet boundaries, and clamps buffer-mode captures to the analyser memory.
 - The Demo Device uses a fixed demo stimulus; it is useful for smoke tests but is not a substitute for a real signal.
 
 ## Architecture notes
@@ -184,4 +185,7 @@ The app serializes native device access and hosts the MCP endpoint itself, so HT
 ## Licence
 
 The DSView MCP source is MIT. The published bundle also contains a GPL-3.0-or-later build of DSView's `libsigrok4DSL` via pydsview; that runtime and the bundled firmware remain under their own licences, and distributing the combined bundle must comply with the GPL. See `THIRD_PARTY_NOTICES.md` for sources and the GPL text. DSView is a separate GPLv3 application by DreamSourceLab; this project is not affiliated with DreamSourceLab and does not redistribute the DSView GUI.
+
+
+
 

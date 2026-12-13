@@ -117,6 +117,7 @@ public sealed class CaptureRepository
         string device,
         string operationMode,
         int channelMode,
+        bool rle,
         string[]? additionalWarnings = null)
     {
         lock (_ioLock)
@@ -134,6 +135,7 @@ public sealed class CaptureRepository
             CaptureExporter.WriteCsv(capture, csvPath);
 
             var summary = capture.BuildSummary(id, dir, csvPath, device, operationMode, channelMode);
+            summary.Rle = rle;
             summary.Label = request.Label;
             summary.Notes = request.Notes;
             summary.CreatedAt = DateTimeOffset.Now;
@@ -213,5 +215,6 @@ public sealed class CaptureRepository
         return $"{stamp}-{slug}-{channelMode}ch";
     }
 }
+
 
 

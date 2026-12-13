@@ -68,6 +68,7 @@ public sealed class DsViewConfiguration
     public double? DurationMs { get; set; }
     public int? ChannelMode { get; set; }
     public bool EngineReady { get; set; }
+    public bool? Rle { get; set; }
 }
 
 public sealed class ConfigureRequest
@@ -77,6 +78,7 @@ public sealed class ConfigureRequest
     public long? SampleRateHz { get; set; }
     public double? DurationMs { get; set; }
     public int? ChannelMode { get; set; }
+    public bool? Rle { get; set; }
 }
 
 public sealed class CaptureRequest
@@ -88,6 +90,7 @@ public sealed class CaptureRequest
     public long? SampleRateHz { get; set; }
     public double? DurationMs { get; set; }
     public int? ChannelMode { get; set; }
+    public bool? UseRle { get; set; }
     public int TimeoutMs { get; set; } = 60_000;
 }
 
@@ -101,6 +104,7 @@ public sealed class CaptureSummary
     public string OperationMode { get; set; } = "";
     public int ChannelMode { get; set; }
     public int ChannelCount { get; set; }
+    public bool Rle { get; set; }
     public long SampleRateHz { get; set; }
     public string SampleRateLabel { get; set; } = "";
     public double DurationMs { get; set; }
@@ -135,6 +139,7 @@ public sealed class CaptureOverview
     public string OperationMode { get; set; } = "";
     public int ChannelMode { get; set; }
     public int ChannelCount { get; set; }
+    public bool Rle { get; set; }
     public string SampleRateLabel { get; set; } = "";
     public double DurationMs { get; set; }
     public long EdgeCount { get; set; }
@@ -349,4 +354,6 @@ public sealed class I2cTransfer
     public bool? Acknowledged { get; set; }
     public string? Error { get; set; }
 }
+
+
 

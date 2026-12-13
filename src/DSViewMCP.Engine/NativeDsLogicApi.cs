@@ -21,8 +21,10 @@ public sealed class NativeDsLogicApi
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate IntPtr NewUInt64Fn(ulong value);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate IntPtr NewInt16Fn(short value);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate IntPtr NewDoubleFn(double value);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate IntPtr NewBooleanFn(int value);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate ulong GetUInt64Fn(IntPtr value);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate short GetInt16Fn(IntPtr value);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int GetBooleanFn(IntPtr value);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate void UnrefFn(IntPtr value);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate void FreeFn(IntPtr value);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate IntPtr GetStringFn();
@@ -53,8 +55,10 @@ public sealed class NativeDsLogicApi
     private static NewUInt64Fn? _newUInt64;
     private static NewInt16Fn? _newInt16;
     private static NewDoubleFn? _newDouble;
+    private static NewBooleanFn? _newBoolean;
     private static GetUInt64Fn? _getUInt64;
     private static GetInt16Fn? _getInt16;
+    private static GetBooleanFn? _getBoolean;
     private static UnrefFn? _unref;
     private static FreeFn? _gFree;
     private static GetStringFn? _getVersion;
@@ -68,6 +72,8 @@ public sealed class NativeDsLogicApi
     public const int ConfLimitSamples = 50001;
     public const int ConfValidChannelCount = 30027;
     public const int ConfTotalChannelCount = 30026;
+    public const int ConfHwDepth = 30075;
+    public const int ConfRle = 30008;
     public const int ConfVth = 30072;
 
     public static bool IsLoaded => _loaded;
@@ -123,8 +129,10 @@ public sealed class NativeDsLogicApi
             _newUInt64 = Fn<NewUInt64Fn>(glib, "g_variant_new_uint64");
             _newInt16 = Fn<NewInt16Fn>(glib, "g_variant_new_int16");
             _newDouble = Fn<NewDoubleFn>(glib, "g_variant_new_double");
+            _newBoolean = Fn<NewBooleanFn>(glib, "g_variant_new_boolean");
             _getUInt64 = Fn<GetUInt64Fn>(glib, "g_variant_get_uint64");
             _getInt16 = Fn<GetInt16Fn>(glib, "g_variant_get_int16");
+            _getBoolean = Fn<GetBooleanFn>(glib, "g_variant_get_boolean");
             _unref = Fn<UnrefFn>(glib, "g_variant_unref");
             _gFree = Fn<FreeFn>(glib, "g_free");
             _getVersion = Fn<GetStringFn>(runtime, "sr_get_lib_version_string");
@@ -206,6 +214,27 @@ public sealed class NativeDsLogicApi
     public static int SetDoubleConfig(int key, double value) =>
         _setConfig!(IntPtr.Zero, IntPtr.Zero, key, _newDouble!(value));
 
+    public static int SetBoolConfig(int key, bool value) =>
+        _setConfig!(IntPtr.Zero, IntPtr.Zero, key, _newBoolean!(value ? 1 : 0));
+
+    public static bool GetBoolConfig(int key)
+    {
+        var rc = _getConfig!(IntPtr.Zero, IntPtr.Zero, key, out var data);
+        if (rc != 0 || data == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        try
+        {
+            return _getBoolean!(data) != 0;
+        }
+        finally
+        {
+            _unref!(data);
+        }
+    }
+
     public static short GetInt16Config(int key)
     {
         var rc = _getConfig!(IntPtr.Zero, IntPtr.Zero, key, out var data);
@@ -245,6 +274,7 @@ public sealed class NativeDsLogicApi
     public static void EnableChannel(int index, bool enabled) => _enableChannel!(index, enabled ? 1 : 0);
 
     public static void ResetTrigger() { try { _triggerReset?.Invoke(); _triggerSetEnabled?.Invoke(0); } catch { } }
+
 
     public static void SetDatafeedCallback(IntPtr callback) => _setDatafeedCallback!(callback);
 
@@ -286,6 +316,7 @@ public sealed class NativeDsLogicApi
         public IntPtr Data;
     }
 
+
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void DatafeedCallback(IntPtr sdi, IntPtr packet);
 
@@ -302,5 +333,12 @@ public sealed class NativeDeviceInfo
 
     public override string ToString() => Model;
 }
+
+
+
+
+
+
+
 
 

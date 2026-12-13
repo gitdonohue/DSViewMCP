@@ -74,6 +74,8 @@
                     <NumberBox x:Name="DefaultDurationBox" Header="Capture window (ms)" Minimum="1" Maximum="600000" SmallChange="10"
                                SpinButtonPlacementMode="Compact" />
                     <ComboBox x:Name="DefaultChannelCombo" Header="Channels" HorizontalAlignment="Stretch" />
+                    <ToggleSwitch x:Name="RleToggle" Header="RLE compression"
+                                  OnContent="Buffer captures use hardware RLE" OffContent="Normal buffer captures" />
                     <TextBlock Style="{StaticResource MutedStyle}"
                                Text="Buffer mode is the most reliable for scripted captures. The tray quick capture uses these defaults." />
                 </StackPanel>
@@ -111,4 +113,5 @@
         </StackPanel>
     </ScrollViewer>
 </Page>
+
 

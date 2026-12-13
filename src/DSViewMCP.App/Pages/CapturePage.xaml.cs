@@ -82,6 +82,7 @@ public sealed partial class CapturePage : Page
         var settings = App.Host.Controller.Settings;
         SelectTag(OperationCombo, settings.DefaultOperationMode);
         SelectTag(ChannelModeCombo, settings.DefaultChannelMode);
+        RleCheckBox.IsChecked = settings.DefaultRle;
         SelectTag(SampleRateCombo, settings.DefaultSampleRateHz);
         SelectTag(DurationCombo, settings.DefaultDurationMs);
         _ = RefreshDevicesAsync();
@@ -131,6 +132,7 @@ public sealed partial class CapturePage : Page
             SampleRateHz = SelectedLong(SampleRateCombo) ?? settings.DefaultSampleRateHz,
             DurationMs = SelectedDouble(DurationCombo) ?? settings.DefaultDurationMs,
             ChannelMode = SelectedInt(ChannelModeCombo) ?? settings.DefaultChannelMode,
+            UseRle = RleCheckBox.IsChecked == true,
             TimeoutMs = 60_000,
         };
 
@@ -211,7 +213,8 @@ public sealed partial class CapturePage : Page
             ResultPanel.Visibility = Visibility.Visible;
             DetailsButton.Visibility = Visibility.Visible;
             ResultTitleText.Text = string.IsNullOrWhiteSpace(detail.Summary.Label) ? detail.Summary.Id : detail.Summary.Label!;
-            ResultSubText.Text = $"{detail.Summary.CreatedAt.LocalDateTime:MMM d, HH:mm:ss} · {detail.Summary.Device} · {detail.Summary.OperationMode}";
+            ResultSubText.Text = $"{detail.Summary.CreatedAt.LocalDateTime:MMM d, HH:mm:ss} | {detail.Summary.Device} | {detail.Summary.OperationMode}{(detail.Summary.Rle ? " | RLE" : "")}";
+            RleCheckBox.IsChecked = detail.Summary.Rle;
             SelectTag(ChannelModeCombo, detail.Summary.ChannelMode);
             SelectTag(SampleRateCombo, detail.Summary.SampleRateHz);
             SelectTag(OperationCombo, detail.Summary.OperationMode == "demo" ? "buffer" : detail.Summary.OperationMode);
@@ -299,6 +302,7 @@ public sealed partial class CapturePage : Page
     private static double? SelectedDouble(ComboBox combo) =>
         (combo.SelectedItem as ComboBoxItem)?.Tag is double value ? value : null;
 }
+
 
 
 

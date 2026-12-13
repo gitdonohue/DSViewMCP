@@ -93,7 +93,7 @@ public sealed partial class CapturesPage : Page
             DetailEmpty.Visibility = Visibility.Collapsed;
             DetailPanel.Visibility = Visibility.Visible;
             DetailTitle.Text = string.IsNullOrWhiteSpace(detail.Summary.Label) ? detail.Summary.Id : detail.Summary.Label!;
-            DetailSubtitle.Text = $"{detail.Summary.CreatedAt.LocalDateTime:MMM d, yyyy HH:mm:ss} · {detail.Summary.Device} · {detail.Summary.OperationMode} · {detail.Summary.ChannelMode} ch";
+            DetailSubtitle.Text = $"{detail.Summary.CreatedAt.LocalDateTime:MMM d, yyyy HH:mm:ss} · {detail.Summary.Device} · {detail.Summary.OperationMode}{(detail.Summary.Rle ? " · RLE" : "")} · {detail.Summary.ChannelMode} ch";
             DetailRate.Text = detail.Summary.SampleRateLabel;
             DetailWindow.Text = detail.Summary.DurationMs >= 1000
                 ? $"{detail.Summary.DurationMs / 1000:0.###} s"
