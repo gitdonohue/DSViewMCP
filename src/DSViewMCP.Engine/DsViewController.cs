@@ -256,6 +256,7 @@ public sealed class DsViewController : IDisposable
             };
 
             DsViewMcpLog.Write($"Headless capture requested: {effective.OperationMode} {durationMs} ms at {sampleRate} Hz, {channelCount} ch, RLE={useRle}, device='{device.Model}'.");
+            StateChanged?.Invoke(this, EventArgs.Empty);
             var result = await _engine.CaptureAsync(new NativeCaptureRequest
             {
                 Device = device.Model,

@@ -44,6 +44,7 @@ public sealed class AppHost : IAsyncDisposable
     private readonly McpHttpServer _mcpServer;
     private DispatcherQueueTimer? _statusTimer;
     private ServerStatus? _lastStatus;
+    private string? _lastTrayTooltip;
     private bool _quickCaptureRunning;
     private bool _disposed;
 
@@ -54,7 +55,11 @@ public sealed class AppHost : IAsyncDisposable
         _mcpServer = new McpHttpServer(Controller, _mcpActivity);
         _mcpActivity.Reported += OnMcpActivity;
         Controller.CaptureCompleted += OnCaptureCompleted;
-        Controller.StateChanged += (_, _) => _ = RefreshStatusAsync();
+        Controller.StateChanged += (_, _) =>
+        {
+            _dispatcher.TryEnqueue(UpdateTrayTooltip);
+            _ = RefreshStatusAsync();
+        };
     }
 
     public DsViewController Controller { get; }
@@ -126,6 +131,7 @@ public sealed class AppHost : IAsyncDisposable
             Tray.ShowBalloon("MCP config copied", "Paste it into your AI client's MCP configuration.");
         };
         Tray.ExitRequested += () => _ = ExitAsync();
+        _lastTrayTooltip = null;
         UpdateTrayTooltip();
     }
 
@@ -203,7 +209,7 @@ public sealed class AppHost : IAsyncDisposable
         }
 
         _quickCaptureRunning = true;
-        Tray?.SetTooltip("DSView MCP — capturing…");
+        UpdateTrayTooltip();
         AddActivity(new ActivityItem(DateTimeOffset.Now, "tool", "Tray quick capture started.", "capture", null, null));
         try
         {
@@ -280,6 +286,7 @@ public sealed class AppHost : IAsyncDisposable
             null,
             true));
         _ = RefreshCapturesAsync();
+        _dispatcher.TryEnqueue(UpdateTrayTooltip);
         CaptureSaved?.Invoke(this, summary);
         if (Window?.IsWindowVisible == false)
         {
@@ -302,11 +309,40 @@ public sealed class AppHost : IAsyncDisposable
             return;
         }
 
-        var ds = _lastStatus?.DsView;
-        var device = ds?.Device is { Length: > 0 } d ? d : "no device";
-        Tray.SetTooltip(Controller.IsBusy
-            ? "DSView MCP — working…"
-            : $"DSView MCP — {device} · HTTP {(_lastStatus?.McpRunning == true ? "ready" : "offline")}");
+        var mcpReady = Controller.McpRunning;
+        var busy = Controller.IsBusy || _quickCaptureRunning;
+        var status = !mcpReady
+            ? "MCP offline"
+            : busy
+                ? "MCP ready, capturing"
+                : "MCP ready, idle";
+
+        if (mcpReady)
+        {
+            var ds = _lastStatus?.DsView;
+            if (ds?.EngineReady == false)
+            {
+                status += ", engine unavailable";
+            }
+            else if (ds?.Device is { Length: > 0 } device)
+            {
+                status += ", " + device;
+            }
+            else
+            {
+                status += ", no device";
+            }
+        }
+
+        var tooltip = $"DSView MCP | {McpUrl} | {status}";
+        if (string.Equals(tooltip, _lastTrayTooltip, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _lastTrayTooltip = tooltip;
+        Tray.SetTooltip(tooltip);
+        DsViewMcpLog.Write("Tray tooltip: " + tooltip);
     }
 
     public async ValueTask DisposeAsync()

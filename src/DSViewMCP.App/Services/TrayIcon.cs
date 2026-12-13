@@ -20,6 +20,7 @@ public sealed class TrayIcon : IDisposable
     private const uint NifIcon = 0x00000002;
     private const uint NifTip = 0x00000004;
     private const uint NifInfo = 0x00000010;
+    private const uint NifShowTip = 0x00000080;
     private const uint NiifInfo = 0x00000001;
     private const int NimAdd = 0x00000000;
     private const int NimDelete = 0x00000002;
@@ -62,7 +63,7 @@ public sealed class TrayIcon : IDisposable
         _oldWndProc = SetWindowLongPtr(hwnd, -4, Marshal.GetFunctionPointerForDelegate(_wndProc));
 
         var data = CreateData();
-        data.uFlags = NifMessage | NifIcon | NifTip;
+        data.uFlags = NifMessage | NifIcon | NifTip | NifShowTip;
         data.hIcon = _icon;
         data.uCallbackMessage = CallbackMessage;
         data.szTip = _tooltip;
@@ -85,7 +86,7 @@ public sealed class TrayIcon : IDisposable
     public void SetTooltip(string tooltip)
     {
         var data = CreateData();
-        data.uFlags = NifTip;
+        data.uFlags = NifTip | NifShowTip;
         data.szTip = tooltip.Length > 120 ? tooltip[..120] : tooltip;
         Shell_NotifyIcon(NimModify, ref data);
     }
