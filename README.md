@@ -171,6 +171,28 @@ Captures live under `%USERPROFILE%\Documents\DSViewMCP\Captures\<timestamp>-<dev
 - Captures created before DSView MCP 0.3.2 could include an invalid prefix when the requested window exceeded the analyser buffer or used the earlier packet decoder. Re-capture them after updating; the current decoder handles LA_CROSS_DATA, USB packet boundaries, and clamps buffer-mode captures to the analyser memory.
 - The Demo Device uses a fixed demo stimulus; it is useful for smoke tests but is not a substitute for a real signal.
 
+## Screenshots
+
+**Capture** — configure the analyser and inspect the latest acquisition.
+
+![Capture page](docs/app-capture.png)
+
+**Captures** — browse the local capture library, preview waveforms and export.
+
+![Captures page](docs/app-captures.png)
+
+**Connect** — the live MCP endpoint and ready-to-copy client configuration.
+
+![Connect page](docs/app-connect.png)
+
+**Settings** — runtime, DSView viewer, capture library, MCP port and defaults.
+
+![Settings page](docs/app-settings.png)
+
+**About** — version, architecture and licence notes.
+
+![About page](docs/app-about.png)
+
 ## Architecture notes
 
 - `DSViewMCP.Contracts` — wire types and JSON options shared by the app and its MCP tools.
