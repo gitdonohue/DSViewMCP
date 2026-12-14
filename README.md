@@ -14,6 +14,8 @@ libsigrok4DSL.dll  →  WinUSB  →  DSLogic / DSCope hardware
 
 There is **no UI Automation** in the capture path and DSView does not need to be open. DSView is only used as an optional viewer and for the WinUSB driver it installs. The HTTP endpoint is bound to loopback only.
 
+![DSView MCP dashboard showing the MCP server, headless engine and recent captures](docs/app-dashboard.png)
+
 ## What the model can do
 
 | Tool | Purpose |
