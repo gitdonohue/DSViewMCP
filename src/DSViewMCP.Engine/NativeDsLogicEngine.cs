@@ -33,7 +33,8 @@ public sealed class NativeCaptureResult
 /// </summary>
 public sealed class NativeDsLogicEngine : IDisposable
 {
-    private const int MaxSamples = 50_000_000;
+    private const long MaxSamples = 50_000_000;
+    private const long MaxRleSamples = 16L * 1024 * 1024 * 1024;
     private readonly NativeRuntimeLocation _location;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly object _stateLock = new();
@@ -201,15 +202,6 @@ public sealed class NativeDsLogicEngine : IDisposable
                 }
             }
 
-            var durationLimited = false;
-            var limit = (long)Math.Round(sampleRate * Math.Max(0.001, request.DurationMs / 1000.0));
-            limit = Math.Clamp(limit, 256, MaxSamples);
-            if (limit == MaxSamples && sampleRate * request.DurationMs / 1000.0 > MaxSamples)
-            {
-                warnings.Add($"The capture was capped at {MaxSamples:N0} samples.");
-                durationLimited = true;
-            }
-
             for (var ch = 0; ch < 16; ch++)
             {
                 NativeDsLogicApi.EnableChannel(ch, ch < channelCount);
@@ -233,16 +225,29 @@ public sealed class NativeDsLogicEngine : IDisposable
                 NativeDsLogicApi.SetBoolConfig(NativeDsLogicApi.ConfRle, false);
             }
 
-            if (!isDemo && operationMode == "buffer" && !useRle)
+            var hardwareDepth = !isDemo && operationMode == "buffer"
+                ? (long)NativeDsLogicApi.GetUInt64Config(NativeDsLogicApi.ConfHwDepth)
+                : 0;
+            var rleDepth = hardwareDepth > 0
+                ? (long)Math.Min(hardwareDepth * 1024.0, MaxRleSamples)
+                : MaxRleSamples;
+            var sampleCap = useRle ? rleDepth : MaxSamples;
+            var requestedSamples = sampleRate * Math.Max(0.001, request.DurationMs / 1000.0);
+            var durationLimited = false;
+            var limit = (long)Math.Round(requestedSamples);
+            limit = Math.Clamp(limit, 256, sampleCap);
+            if (requestedSamples > sampleCap)
             {
-                var hardwareDepth = (long)NativeDsLogicApi.GetUInt64Config(NativeDsLogicApi.ConfHwDepth);
-                if (hardwareDepth > 0 && limit > hardwareDepth)
-                {
-                    var depthMs = hardwareDepth * 1000.0 / sampleRate;
-                    warnings.Add($"Buffer memory holds about {depthMs:0.#} ms at {SiUnits.FormatFrequency(sampleRate)} and {channelCount} channels; the capture was limited to {hardwareDepth:N0} samples. Enable RLE compression or use stream mode for longer windows.");
-                    limit = hardwareDepth;
-                    durationLimited = true;
-                }
+                warnings.Add($"The capture was capped at {sampleCap:N0} samples.");
+                durationLimited = true;
+            }
+
+            if (!isDemo && operationMode == "buffer" && !useRle && hardwareDepth > 0 && limit > hardwareDepth)
+            {
+                var depthMs = hardwareDepth * 1000.0 / sampleRate;
+                warnings.Add($"Buffer memory holds about {depthMs:0.#} ms at {SiUnits.FormatFrequency(sampleRate)} and {channelCount} channels; the capture was limited to {hardwareDepth:N0} samples. Enable RLE compression or use stream mode for longer windows.");
+                limit = hardwareDepth;
+                durationLimited = true;
             }
 
             DsViewMcpLog.Write($"Native capture: device='{device.Model}' mode={operationMode} channels={channelCount} rate={sampleRate} limit={limit}.");

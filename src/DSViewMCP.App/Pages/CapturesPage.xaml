@@ -76,6 +76,7 @@
                                 <TextBlock x:Name="DetailSubtitle" Style="{StaticResource MutedStyle}" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                <Button x:Name="ViewInDsViewButton" Content="View in DSView" Click="ViewInDsView_Click" />
                                 <Button Content="Export VCD" Click="ExportVcd_Click" />
                                 <Button Content="Export CSV" Click="ExportCsv_Click" />
                                 <Button Content="Delete" Click="Delete_Click" />

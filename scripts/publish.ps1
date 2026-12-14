@@ -42,6 +42,9 @@ Copy-Item (Join-Path $root "THIRD_PARTY_NOTICES.md") $Output -Force
 $appExe = Join-Path $Output "DsViewMCP.App.exe"
 if (-not (Test-Path $appExe)) { throw "Published app executable was not found: $appExe" }
 
+# Native NuGet packages can carry very large symbol files; they are not needed at runtime.
+Get-ChildItem $Output -Recurse -File -Filter *.pdb | Remove-Item -Force
+
 if (-not $NoZip) {
     $zip = "$Output.zip"
     if (Test-Path $zip) { Remove-Item $zip -Force }

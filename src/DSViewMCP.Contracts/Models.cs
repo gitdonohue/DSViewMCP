@@ -230,6 +230,7 @@ public sealed class ExportRequest
     public string Format { get; set; } = "vcd";
     public string? OutputPath { get; set; }
     public int[]? Channels { get; set; }
+    public int? ImageWidth { get; set; }
 }
 
 public sealed class ExportResult
@@ -238,6 +239,7 @@ public sealed class ExportResult
     public string Format { get; set; } = "";
     public string Path { get; set; } = "";
     public long Bytes { get; set; }
+    public string? SvgPath { get; set; }
 }
 
 public sealed class DecoderInfo

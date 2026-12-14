@@ -304,6 +304,21 @@ public sealed class DsViewController : IDisposable
 
     public Task ShowDsViewAsync(CancellationToken cancellationToken = default)
     {
+        LaunchDsView(null);
+        return Task.CompletedTask;
+    }
+
+    public string OpenCaptureInDsView(string captureId)
+    {
+        var record = _repository.Load(captureId);
+        var path = Path.Combine(record.Summary.Directory, "capture.dsl");
+        CaptureExporter.WriteDsView(record.Capture, path, record.Summary.CreatedAt);
+        LaunchDsView(path);
+        return path;
+    }
+
+    private void LaunchDsView(string? filePath)
+    {
         _dsViewViewer = DsViewLocator.Find(_settingsStore.Current.DsViewPath);
         if (!_dsViewViewer.IsInstalled)
         {
@@ -311,13 +326,18 @@ public sealed class DsViewController : IDisposable
                 "DSView is not installed. Install it to use the visual viewer; headless capture does not require it.");
         }
 
-        Process.Start(new ProcessStartInfo
+        var startInfo = new ProcessStartInfo
         {
             FileName = _dsViewViewer.ExecutablePath!,
             WorkingDirectory = _dsViewViewer.InstallDirectory!,
             UseShellExecute = true,
-        });
-        return Task.CompletedTask;
+        };
+        if (!string.IsNullOrWhiteSpace(filePath))
+        {
+            startInfo.Arguments = $"\"{filePath}\"";
+        }
+
+        Process.Start(startInfo);
     }
 
     public IReadOnlyList<CaptureSummary> ListCaptures(int limit = 50) => _repository.List(limit);
@@ -336,6 +356,7 @@ public sealed class DsViewController : IDisposable
                 OperationMode = c.OperationMode,
                 ChannelMode = c.ChannelMode,
                 ChannelCount = c.ChannelCount,
+                Rle = c.Rle,
                 SampleRateLabel = c.SampleRateLabel,
                 DurationMs = c.DurationMs,
                 EdgeCount = c.EdgeCount,
@@ -351,7 +372,7 @@ public sealed class DsViewController : IDisposable
     public CaptureDetail GetCapture(string id, int previewPoints = 240)
     {
         var record = _repository.Load(id);
-        var preview = record.Capture.BuildPreview(Math.Clamp(previewPoints, 10, 2000));
+        var preview = record.Capture.BuildPreview(Math.Clamp(previewPoints, 10, 20_000));
         var total = record.Capture.Transitions.Length;
         return new CaptureDetail
         {

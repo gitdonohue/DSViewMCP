@@ -162,7 +162,14 @@ public sealed class CaptureRepository
             ? Path.Combine(dir, $"capture.{format}")
             : Environment.ExpandEnvironmentVariables(request.OutputPath);
 
-        var result = CaptureExporter.Export(record.Capture, id, format, path, request.Channels);
+        var result = CaptureExporter.Export(
+            record.Capture,
+            id,
+            format,
+            path,
+            request.Channels,
+            record.Summary.Label ?? record.Summary.Id,
+            request.ImageWidth);
         if (format == "vcd")
         {
             record.Summary.VcdPath = path;

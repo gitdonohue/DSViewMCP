@@ -88,7 +88,7 @@ public sealed partial class CapturesPage : Page
         _loading = true;
         try
         {
-            var detail = await Task.Run(() => App.Host.Controller.GetCapture(captureId, 800));
+            var detail = await Task.Run(() => App.Host.Controller.GetCapture(captureId, 20_000));
             _selected = detail.Summary;
             DetailEmpty.Visibility = Visibility.Collapsed;
             DetailPanel.Visibility = Visibility.Visible;
@@ -160,6 +160,32 @@ public sealed partial class CapturesPage : Page
         else
         {
             ShellHelper.OpenFolder(App.Host.Controller.CaptureDirectory);
+        }
+    }
+
+    private async void ViewInDsView_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected is null)
+        {
+            return;
+        }
+
+        ViewInDsViewButton.IsEnabled = false;
+        ShowInfo(InfoBarSeverity.Informational, "Preparing the capture for DSView...");
+        try
+        {
+            var captureId = _selected.Id;
+            var path = await Task.Run(() => App.Host.Controller.OpenCaptureInDsView(captureId));
+            ShowInfo(InfoBarSeverity.Success, $"Opened {Path.GetFileName(path)} in DSView.");
+            App.Host.AddActivity(new ActivityItem(DateTimeOffset.Now, "tool", $"Opened {captureId} in DSView", "view_in_dsview", null, true));
+        }
+        catch (Exception ex)
+        {
+            ShowInfo(InfoBarSeverity.Error, "Could not open in DSView: " + ex.Message);
+        }
+        finally
+        {
+            ViewInDsViewButton.IsEnabled = true;
         }
     }
 

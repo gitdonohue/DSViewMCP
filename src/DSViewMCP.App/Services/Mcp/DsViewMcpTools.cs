@@ -109,7 +109,7 @@ public sealed class DsViewMcpTools
     [Description("Get one capture's metadata, per-channel edge counts, estimated frequency/duty cycle and a compact preview of its transitions. Use a small previewPoints value for a quick look.")]
     public Task<string> GetCapture(
         [Description("Capture id returned by capture or list_captures.")] string captureId,
-        [Description("Maximum number of preview transitions (10-2000).")] int previewPoints = 200,
+        [Description("Maximum number of preview transitions (10-20000).")] int previewPoints = 200,
         CancellationToken cancellationToken = default) =>
         RunAsync("get_capture", () => _controller.GetCapture(captureId, previewPoints), cancellationToken);
 
@@ -132,12 +132,13 @@ public sealed class DsViewMcpTools
         }), cancellationToken), cancellationToken);
 
     [McpServerTool(Name = "export_capture", Title = "Export a capture file")]
-    [Description("Export a stored capture as VCD (for GTKWave/Sigrok/PulseView), normalized CSV, or JSON. By default the file is written into the capture's folder.")]
+    [Description("Export a stored capture as VCD (for GTKWave/Sigrok/PulseView), normalized CSV, JSON, a DSView .dsl file, an SVG waveform, or a PNG rendered from that SVG. When format is 'png', the SVG is written alongside the PNG. By default files are written into the capture's folder.")]
     public Task<string> ExportCapture(
         [Description("Capture id.")] string captureId,
-        [Description("Format: 'vcd', 'csv' or 'json'.")] string format = "vcd",
+        [Description("Format: 'vcd', 'csv', 'json', 'dsl', 'svg' or 'png'.")] string format = "vcd",
         [Description("Optional absolute output path. The capture folder is used when omitted.")] string? outputPath = null,
         [Description("Optional channel indices to export. Omit for all channels.")] int[]? channels = null,
+        [Description("Image width in pixels for svg/png output (640-8192). Defaults to 1600.")] int? imageWidth = null,
         CancellationToken cancellationToken = default) =>
         RunAsync("export_capture", () => Task.Run(() => _controller.Export(new ExportRequest
         {
@@ -145,6 +146,7 @@ public sealed class DsViewMcpTools
             Format = format,
             OutputPath = outputPath,
             Channels = channels,
+            ImageWidth = imageWidth,
         }), cancellationToken), cancellationToken);
 
     [McpServerTool(Name = "list_decoders", ReadOnly = true, Title = "List protocol decoders")]

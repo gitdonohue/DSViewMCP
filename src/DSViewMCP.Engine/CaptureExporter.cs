@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using DSViewMCP.Contracts;
@@ -7,7 +8,14 @@ namespace DSViewMCP.Engine;
 
 public static class CaptureExporter
 {
-    public static ExportResult Export(LogicCapture capture, string captureId, string format, string path, int[]? channels = null)
+    public static ExportResult Export(
+        LogicCapture capture,
+        string captureId,
+        string format,
+        string path,
+        int[]? channels = null,
+        string? title = null,
+        int? imageWidth = null)
     {
         format = format.Trim().ToLowerInvariant();
         var dir = Path.GetDirectoryName(path);
@@ -16,6 +24,8 @@ public static class CaptureExporter
             Directory.CreateDirectory(dir);
         }
 
+        var width = imageWidth ?? CaptureImageExporter.DefaultWidth;
+        string? generatedSvg = null;
         switch (format)
         {
             case "vcd":
@@ -27,8 +37,21 @@ public static class CaptureExporter
             case "json":
                 WriteJson(capture, path, channels);
                 break;
+            case "dsl":
+                WriteDsView(capture, path);
+                break;
+            case "svg":
+                CaptureImageExporter.WriteSvg(capture, path, width, channels, title ?? captureId);
+                generatedSvg = path;
+                break;
+            case "png":
+                var svgPath = Path.ChangeExtension(path, ".svg");
+                CaptureImageExporter.WriteSvg(capture, svgPath, width, channels, title ?? captureId);
+                CaptureImageExporter.WritePngFromSvg(svgPath, path, width);
+                generatedSvg = svgPath;
+                break;
             default:
-                throw new CaptureFormatException($"Unsupported export format '{format}'. Use vcd, csv or json.");
+                throw new CaptureFormatException($"Unsupported export format '{format}'. Use vcd, csv, json, dsl, svg or png.");
         }
 
         return new ExportResult
@@ -37,6 +60,7 @@ public static class CaptureExporter
             Format = format,
             Path = path,
             Bytes = new FileInfo(path).Length,
+            SvgPath = generatedSvg,
         };
     }
 
@@ -167,6 +191,198 @@ public static class CaptureExporter
 
         File.WriteAllText(path, JsonSerializer.Serialize(document, JsonDefaults.Pretty), new UTF8Encoding(false));
     }
+
+    /// <summary>
+    /// Writes a DSView .dsl file (a zip containing a header and one bit-packed data entry
+    /// per channel per 512 KiB block) so the capture opens in the DSView viewer.
+    /// </summary>
+    public static void WriteDsView(LogicCapture capture, string path, DateTimeOffset? createdAt = null)
+    {
+        var channelCount = Math.Clamp(capture.ChannelCount, 1, 16);
+        var sampleCount = capture.SampleCount;
+        if (sampleCount <= 0)
+        {
+            throw new CaptureFormatException("The capture has no samples to export.");
+        }
+
+        const int samplesPerBlock = 65536 * 8;
+        var blockCount = checked((int)((sampleCount + samplesPerBlock - 1) / samplesPerBlock));
+        var runs = BuildRuns(capture, channelCount, sampleCount);
+        var directory = Path.GetDirectoryName(path);
+        if (!string.IsNullOrWhiteSpace(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        using var file = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+        using var archive = new ZipArchive(file, ZipArchiveMode.Create);
+
+        var header = new StringBuilder();
+        header.AppendLine("[version]");
+        header.AppendLine("version = 2");
+        header.AppendLine();
+        header.AppendLine("[header]");
+        header.AppendLine("driver = DSLogic");
+        header.AppendLine("device mode = 0");
+        header.AppendLine("capturefile = data");
+        header.AppendLine($"total samples = {sampleCount}");
+        header.AppendLine($"total probes = {channelCount}");
+        header.AppendLine($"total blocks = {blockCount}");
+        header.AppendLine($"samplerate = {(capture.SampleRateHz > 0 ? SiUnits.FormatFrequency(capture.SampleRateHz) : "1 MHz")}");
+        header.AppendLine($"trigger time = {(createdAt ?? DateTimeOffset.Now).ToUnixTimeMilliseconds()}");
+        header.AppendLine("trigger pos = 0");
+        for (var channel = 0; channel < channelCount; channel++)
+        {
+            header.AppendLine($"probe{channel} = {channel}");
+        }
+
+        using (var writer = new StreamWriter(archive.CreateEntry("header", CompressionLevel.Fastest).Open(), new UTF8Encoding(false)))
+        {
+            writer.Write(header.ToString());
+        }
+
+        for (var channel = 0; channel < channelCount; channel++)
+        {
+            var channelRuns = runs[channel];
+            var runIndex = 0;
+            for (var block = 0; block < blockCount; block++)
+            {
+                var blockStart = (long)block * samplesPerBlock;
+                var count = (int)Math.Min(samplesPerBlock, sampleCount - blockStart);
+                var bytes = new byte[(count + 7) / 8];
+
+                while (runIndex < channelRuns.Count && channelRuns[runIndex].EndSample <= blockStart)
+                {
+                    runIndex++;
+                }
+
+                var position = blockStart;
+                var index = runIndex;
+                var blockEnd = blockStart + count;
+                while (position < blockEnd)
+                {
+                    if (index >= channelRuns.Count)
+                    {
+                        throw new CaptureFormatException(
+                            $"DSL export run mismatch at channel {channel}, block {block}, position {position}, block end {blockEnd}, runs {channelRuns.Count}, run index {index}.");
+                    }
+
+                    var run = channelRuns[index];
+                    var end = Math.Min(run.EndSample, blockEnd);
+                    FillBits(bytes, position - blockStart, end - blockStart, run.State != 0);
+                    position = end;
+                    if (end >= run.EndSample)
+                    {
+                        index++;
+                    }
+                }
+
+                runIndex = index;
+                using var stream = archive.CreateEntry($"L-{channel}/{block}", CompressionLevel.Fastest).Open();
+                stream.Write(bytes, 0, bytes.Length);
+            }
+        }
+    }
+
+    private static void FillBits(byte[] bytes, long start, long end, bool high)
+    {
+        if (end <= start)
+        {
+            return;
+        }
+
+        var startByte = (int)(start >> 3);
+        var endByteExclusive = (int)((end + 7) >> 3);
+        if ((start & 7) != 0)
+        {
+            var mask = (byte)(0xFF << (int)(start & 7));
+            if (high)
+            {
+                bytes[startByte] |= mask;
+            }
+            else
+            {
+                bytes[startByte] &= (byte)~mask;
+            }
+        }
+
+        if ((end & 7) != 0)
+        {
+            var index = endByteExclusive - 1;
+            var mask = (byte)((1 << (int)(end & 7)) - 1);
+            if (high)
+            {
+                bytes[index] |= mask;
+            }
+            else
+            {
+                bytes[index] &= (byte)~mask;
+            }
+        }
+
+        var fullStart = (int)((start + 7) >> 3);
+        var fullEnd = (int)(end >> 3);
+        if (fullEnd > fullStart)
+        {
+            Array.Fill(bytes, high ? (byte)0xFF : (byte)0x00, fullStart, fullEnd - fullStart);
+        }
+    }
+
+    private static List<Run>[] BuildRuns(LogicCapture capture, int channelCount, long sampleCount)
+    {
+        var runs = new List<Run>[channelCount];
+        for (var channel = 0; channel < channelCount; channel++)
+        {
+            runs[channel] = [];
+        }
+
+        if (capture.Transitions.Length == 0)
+        {
+            for (var channel = 0; channel < channelCount; channel++)
+            {
+                runs[channel].Add(new Run(0, sampleCount, 0));
+            }
+
+            return runs;
+        }
+
+        var sampleRate = capture.SampleRateHz > 0 ? capture.SampleRateHz : 1;
+        for (var channel = 0; channel < channelCount; channel++)
+        {
+            var state = (capture.Transitions[0].States >> channel) & 1;
+            long runStart = 0;
+            for (var i = 1; i < capture.Transitions.Length; i++)
+            {
+                var transition = capture.Transitions[i];
+                var sample = (long)Math.Round(transition.TimeSeconds * sampleRate);
+                sample = Math.Clamp(sample, 0, sampleCount);
+                var nextState = (transition.States >> channel) & 1;
+                if (sample <= runStart)
+                {
+                    state = nextState;
+                    continue;
+                }
+
+                if (nextState == state)
+                {
+                    continue;
+                }
+
+                runs[channel].Add(new Run(runStart, sample, state));
+                runStart = sample;
+                state = nextState;
+            }
+
+            if (runStart < sampleCount)
+            {
+                runs[channel].Add(new Run(runStart, sampleCount, state));
+            }
+        }
+
+        return runs;
+    }
+
+    private readonly record struct Run(long StartSample, long EndSample, int State);
 
     private static string SanitizeName(string name)
     {

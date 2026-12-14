@@ -223,7 +223,7 @@ public sealed partial class CapturePage : Page
     {
         try
         {
-            var detail = await Task.Run(() => App.Host.Controller.GetCapture(captureId, 600));
+            var detail = await Task.Run(() => App.Host.Controller.GetCapture(captureId, 20_000));
             _lastSummary = detail.Summary;
             ResultEmpty.Visibility = Visibility.Collapsed;
             ResultPanel.Visibility = Visibility.Visible;

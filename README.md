@@ -24,13 +24,15 @@ There is **no UI Automation** in the capture path and DSView does not need to be
 | `capture` | Run a headless acquisition and return a stable `captureId` |
 | `list_captures` / `get_capture` | Revisit captures and inspect transitions |
 | `analyze_capture` | Edges, frequency, period, duty cycle and pulse widths |
-| `export_capture` | VCD, normalized CSV or JSON |
+| `export_capture` | VCD, normalized CSV, JSON, DSView `.dsl`, SVG waveform or PNG rendered from the SVG |
 | `list_decoders` | Built-in UART/SPI/I2C tools plus DSView's decoder catalogue |
 | `decode_uart` | Baud, data bits, parity, stop bits, inversion, errors |
 | `decode_spi` | Clock/MOSI/MISO/CS, CPOL/CPHA, bit order, word size |
 | `decode_i2c` | START/STOP, 7-bit address, R/W, data bytes, ACK/NACK |
 | `open_dsview` | Launch the optional DSView viewer |
 | `delete_capture` | Remove a capture and its files |
+
+Use `export_capture` with `format: "svg"` for a vector waveform or `format: "png"` for a raster image rendered from the SVG. `imageWidth` defaults to 1600 pixels; the generated SVG is kept next to the PNG.
 
 Example prompts:
 
@@ -149,24 +151,27 @@ Captures live under `%USERPROFILE%\Documents\DSViewMCP\Captures\<timestamp>-<dev
 
 - `capture.csv` — normalized transition data
 - `capture.json` — id, label, device, rate, window, channel metrics, warnings
-- `capture.vcd` — created on demand by `export_capture` or the Captures page
+- `capture.vcd` - created on demand by `export_capture` or the Captures page
+- `capture.dsl` - created on demand by **View in DSView** on the Captures page; opens in DSView's logic viewer
+- `capture.svg` / `capture.png` - waveform images created by `export_capture` with `format: "svg"` or `format: "png"`
 
 ## Capture notes
 
 - **Buffer mode** stores samples in the analyser's memory and finishes automatically. RLE compression is enabled by default; without RLE, the window is limited by analyser memory (for a DSLogic Plus at 50 MHz and 6 channels, about 895 ms); longer requests are clamped and return a warning. Use RLE compression or stream mode for longer windows.
 - **Stream mode** streams samples to the PC. Keep the window short or lower the sample rate; USB bandwidth and RAM limit the capture.
-- **RLE compression** is a hardware buffer-mode option. It stores repeated runs compactly, so a DSLogic Plus can hold a longer window than its raw sample depth (for example 1 s at 50 MHz/6 ch or 5 s at 10 MHz/6 ch). Compression effectiveness depends on the signal; the summary reports the actual sample count and duration. It is enabled by default; turn it off with the Capture page checkbox, the Settings default toggle, or the MCP `useRle=false` argument.
+- **RLE compression** is a hardware buffer-mode option. It stores repeated runs compactly, so a DSLogic Plus can hold a longer window than its raw sample depth (for example 5 s at 50 MHz/6 ch, or much longer at lower rates). The RLE depth follows DSView's software limit of 16 GiB samples (about 343 s at 50 MHz); requests beyond it are capped with a warning. Compression effectiveness depends on the signal, so a very active signal may fill the buffer sooner. The summary reports the actual sample count and duration. It is enabled by default; turn it off with the Capture page checkbox, the Settings default toggle, or the MCP `useRle=false` argument.
 - The MCP request specifies a sample rate and duration; the native runtime sets a sample limit and reports the **actual** sample count and duration in the capture summary. Buffer/transfer granularity can make the actual window slightly different.
 - Only one program can hold the analyser. Close DSView (or any other capture program) before capturing.
 - Channels are enabled as 0..N-1. `channelMode` is the number of enabled channels (1-16); the runtime selects a suitable device group (buffer: 4/8/16, stream: 3/6/12/16 on DSLogic Plus). Fewer channels allow higher sample rates.
 - The default capture is 6 channels at 50 MHz for 1 s in buffer mode with RLE compression enabled. The tray quick capture and MCP calls use these settings until changed.
+- Select a capture on the Captures page and choose **View in DSView** to write `capture.dsl` and open it in DSView's logic viewer.
 - Captures created before DSView MCP 0.3.2 could include an invalid prefix when the requested window exceeded the analyser buffer or used the earlier packet decoder. Re-capture them after updating; the current decoder handles LA_CROSS_DATA, USB packet boundaries, and clamps buffer-mode captures to the analyser memory.
 - The Demo Device uses a fixed demo stimulus; it is useful for smoke tests but is not a substitute for a real signal.
 
 ## Architecture notes
 
 - `DSViewMCP.Contracts` — wire types and JSON options shared by the app and its MCP tools.
-- `DSViewMCP.Engine` — native `libsigrok4DSL` bindings, capture parsing/metrics, VCD/CSV exporters, UART/SPI/I2C decoders and the capture repository.
+- `DSViewMCP.Engine` - native `libsigrok4DSL` bindings, capture parsing/metrics, VCD/CSV/DSL/SVG/PNG exporters, UART/SPI/I2C decoders and the capture repository.
 - `DSViewMCP.App` — WinUI 3 tray app plus the in-process MCP Streamable HTTP host (`Services/Mcp`) and the tool implementations: Dashboard, Capture, Captures, Connect, Settings, About.
 - `tests/DSViewMCP.Tests` — CSV parser, native transitions, metrics, preview, UART/SPI/I2C and VCD tests.
 

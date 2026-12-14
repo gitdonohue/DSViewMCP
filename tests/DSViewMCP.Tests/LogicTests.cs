@@ -1,4 +1,5 @@
 using System.IO;
+using System.IO.Compression;
 using System.Globalization;
 using System.Text;
 using DSViewMCP.Contracts;
@@ -259,6 +260,78 @@ public sealed class LogicTests
         Assert.Equal(new Transition(0, 0b01), transitions[0]);
         Assert.Equal(new Transition(0.000002, 0b10), transitions[1]);
         Assert.Equal(new Transition(0.000003, 0b00), transitions[2]);
+    }
+
+    [Fact]
+    public void DslExportContainsViewerBlocksAndHeader()
+    {
+        var path = WriteCsv(2, 1_000_000, 600_000,
+            [(0, 0), (0.3, 1), (0.4, 0), (0.55, 1)]);
+        var dsl = path + ".dsl";
+        try
+        {
+            var capture = LogicCapture.ParseCsv(path);
+            CaptureExporter.WriteDsView(capture, dsl, DateTimeOffset.UnixEpoch);
+
+            using var archive = ZipFile.OpenRead(dsl);
+            Assert.NotNull(archive.GetEntry("header"));
+            Assert.NotNull(archive.GetEntry("L-0/0"));
+            Assert.NotNull(archive.GetEntry("L-0/1"));
+            Assert.NotNull(archive.GetEntry("L-1/0"));
+            Assert.NotNull(archive.GetEntry("L-1/1"));
+
+            using (var reader = new StreamReader(archive.GetEntry("header")!.Open()))
+            {
+                var header = reader.ReadToEnd();
+                Assert.Contains("version = 2", header);
+                Assert.Contains("total samples = 600000", header);
+                Assert.Contains("total probes = 2", header);
+                Assert.Contains("total blocks = 2", header);
+                Assert.Contains("probe0 = 0", header);
+                Assert.Contains("probe1 = 1", header);
+            }
+
+            using var data = archive.GetEntry("L-0/0")!.Open();
+            using var memory = new MemoryStream();
+            data.CopyTo(memory);
+            var bytes = memory.ToArray();
+            Assert.Equal(65536, bytes.Length);
+            Assert.Equal(0, (bytes[299_999 / 8] >> (299_999 % 8)) & 1);
+            Assert.Equal(1, (bytes[300_000 / 8] >> (300_000 % 8)) & 1);
+            Assert.Equal(0, (bytes[400_000 / 8] >> (400_000 % 8)) & 1);
+        }
+        finally
+        {
+            File.Delete(path);
+            File.Delete(dsl);
+        }
+    }
+
+    [Fact]
+    public void SvgAndPngExportsAreCreated()
+    {
+        var path = WriteCsv(2, 1_000_000, 1000, [(0, 0), (0.00001, 1), (0.00002, 0)]);
+        var svg = path + ".svg";
+        var png = path + ".png";
+        try
+        {
+            var capture = LogicCapture.ParseCsv(path);
+            CaptureImageExporter.WriteSvg(capture, svg, 800);
+            var markup = File.ReadAllText(svg);
+            Assert.Contains("<svg", markup);
+            Assert.Contains("<polyline", markup);
+
+            CaptureImageExporter.WritePngFromSvg(svg, png, 800);
+            var bytes = File.ReadAllBytes(png);
+            Assert.True(bytes.Length > 1000);
+            Assert.Equal([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], bytes[..8]);
+        }
+        finally
+        {
+            File.Delete(path);
+            File.Delete(svg);
+            File.Delete(png);
+        }
     }
 
     [Fact]

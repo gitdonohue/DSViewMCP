@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Company>DSView MCP</Company>
     <Product>DSView MCP</Product>
-    <Version>0.4.3</Version>
+    <Version>0.6.1</Version>
     <Copyright>Copyright (c) 2026 DSView MCP contributors</Copyright>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
