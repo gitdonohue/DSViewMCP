@@ -11,6 +11,12 @@ public sealed partial class CapturePage : Page
     private CancellationTokenSource? _cts;
     private CaptureSummary? _lastSummary;
     private bool _busy;
+    private readonly List<Transition> _liveTransitions = [];
+    private bool _liveViewActive;
+    private bool _liveSubscribed;
+    private int _liveChannelCount;
+    private long _liveSampleRate;
+    private long _liveSampleCount;
 
     public CapturePage()
     {
@@ -137,6 +143,11 @@ public sealed partial class CapturePage : Page
         };
 
         _cts = new CancellationTokenSource();
+        if (LiveViewCheckBox.IsChecked == true)
+        {
+            BeginLiveView(request.ChannelMode ?? settings.DefaultChannelMode, request.SampleRateHz ?? settings.DefaultSampleRateHz);
+        }
+
         SetBusy(true);
         CaptureInfo.IsOpen = false;
         try
@@ -164,6 +175,7 @@ public sealed partial class CapturePage : Page
         finally
         {
             SetBusy(false);
+            EndLiveView();
             _cts?.Dispose();
             _cts = null;
         }
@@ -190,6 +202,113 @@ public sealed partial class CapturePage : Page
         }
     }
 
+    private void BeginLiveView(int channelCount, long sampleRateHz)
+    {
+        if (!_liveSubscribed)
+        {
+            App.Host.Controller.LiveCaptureUpdated += OnLiveCaptureUpdated;
+            _liveSubscribed = true;
+        }
+
+        _liveViewActive = true;
+        _liveTransitions.Clear();
+        _liveChannelCount = Math.Clamp(channelCount, 1, 16);
+        _liveSampleRate = sampleRateHz;
+        _liveSampleCount = 0;
+        LiveViewCard.Visibility = Visibility.Visible;
+        LiveViewStatus.Text = "Waiting for samples…";
+        LiveSamplesText.Text = "0";
+        LiveDurationText.Text = "0 ms";
+        LiveEdgesText.Text = "0";
+        LivePreview.SetPreview(
+            [new PreviewTransition { TimeSeconds = 0, States = 0 }],
+            _liveChannelCount,
+            1.0);
+    }
+
+    private void EndLiveView()
+    {
+        _liveViewActive = false;
+        LiveViewCard.Visibility = Visibility.Collapsed;
+        if (_liveSubscribed)
+        {
+            App.Host.Controller.LiveCaptureUpdated -= OnLiveCaptureUpdated;
+            _liveSubscribed = false;
+        }
+    }
+
+    private void OnLiveCaptureUpdated(object? sender, NativeCaptureProgress progress)
+    {
+        if (!_liveViewActive)
+        {
+            return;
+        }
+
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!_liveViewActive)
+            {
+                return;
+            }
+
+            _liveTransitions.AddRange(progress.NewTransitions);
+            _liveSampleCount = progress.SampleCount;
+            _liveChannelCount = Math.Clamp(progress.ChannelCount, 1, 16);
+            if (progress.SampleRateHz > 0)
+            {
+                _liveSampleRate = progress.SampleRateHz;
+            }
+
+            var duration = _liveSampleRate > 0 ? _liveSampleCount / (double)_liveSampleRate : 0;
+            var preview = BuildLivePreview();
+            if (preview.Length == 0)
+            {
+                preview = [new PreviewTransition { TimeSeconds = 0, States = 0 }];
+            }
+
+            LivePreview.SetPreview(preview, _liveChannelCount, duration);
+            LiveViewStatus.Text = $"Live · {FormatDuration(duration)}";
+            LiveSamplesText.Text = _liveSampleCount.ToString("N0");
+            LiveDurationText.Text = FormatDuration(duration);
+            LiveEdgesText.Text = CountEdges(_liveTransitions).ToString("N0");
+        });
+    }
+
+    private PreviewTransition[] BuildLivePreview()
+    {
+        const int maxPoints = 20_000;
+        if (_liveTransitions.Count <= maxPoints)
+        {
+            return _liveTransitions
+                .Select(t => new PreviewTransition { TimeSeconds = t.TimeSeconds, States = t.States })
+                .ToArray();
+        }
+
+        var result = new PreviewTransition[maxPoints];
+        var step = (_liveTransitions.Count - 1) / (double)(maxPoints - 1);
+        for (var i = 0; i < maxPoints; i++)
+        {
+            var transition = _liveTransitions[(int)Math.Round(i * step)];
+            result[i] = new PreviewTransition { TimeSeconds = transition.TimeSeconds, States = transition.States };
+        }
+
+        return result;
+    }
+
+    private static long CountEdges(IReadOnlyList<Transition> transitions)
+    {
+        long edges = 0;
+        for (var i = 1; i < transitions.Count; i++)
+        {
+            edges += System.Numerics.BitOperations.PopCount((uint)(transitions[i - 1].States ^ transitions[i].States));
+        }
+
+        return edges;
+    }
+
+    private static string FormatDuration(double seconds) =>
+        seconds >= 1 ? $"{seconds:0.###} s" : seconds >= 1e-3 ? $"{seconds * 1e3:0.###} ms" : $"{seconds * 1e6:0.###} µs";
+
     private void SetBusy(bool busy)
     {
         _busy = busy;
@@ -200,6 +319,7 @@ public sealed partial class CapturePage : Page
         DurationCombo.IsEnabled = !busy;
         ChannelModeCombo.IsEnabled = !busy;
         RleCheckBox.IsEnabled = !busy;
+        LiveViewCheckBox.IsEnabled = !busy;
         OpenDsViewButton.IsEnabled = !busy;
         CancelButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         BusyRing.IsActive = busy;
@@ -269,6 +389,11 @@ public sealed partial class CapturePage : Page
     private void CapturePage_Unloaded(object sender, RoutedEventArgs e)
     {
         App.Host.CaptureSaved -= OnCaptureSaved;
+        if (_liveSubscribed)
+        {
+            App.Host.Controller.LiveCaptureUpdated -= OnLiveCaptureUpdated;
+            _liveSubscribed = false;
+        }
     }
 
     private void OpenFolder_Click(object sender, RoutedEventArgs e)

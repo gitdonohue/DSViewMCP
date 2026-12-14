@@ -33,6 +33,7 @@
                         <ComboBox x:Name="DurationCombo" Header="Capture window" HorizontalAlignment="Stretch" SelectedIndex="5" />
                         <ComboBox x:Name="ChannelModeCombo" Header="Channels" HorizontalAlignment="Stretch" SelectedIndex="0" />
                         <CheckBox x:Name="RleCheckBox" Content="RLE compression (buffer mode)" IsChecked="True" />
+                        <CheckBox x:Name="LiveViewCheckBox" Content="Live view while capturing" />
                         <TextBlock Style="{StaticResource MutedStyle}"
                                    Text="Without RLE, buffer mode is limited by analyser memory; if the window does not fit, the capture is clamped and a warning is shown. Enable RLE to fit longer buffer windows when the signal compresses well. Stream mode also allows longer windows, but keep captures short at high rates." />
                         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -55,6 +56,38 @@
                 </Border>
 
                 <StackPanel Grid.Column="1" Spacing="12">
+                    <Border x:Name="LiveViewCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+                        <StackPanel Spacing="10">
+                            <Grid>
+                                <TextBlock Text="Live view" Style="{StaticResource SectionHeaderStyle}" Margin="0" />
+                                <TextBlock x:Name="LiveViewStatus" Text="Waiting for samples…" HorizontalAlignment="Right"
+                                           VerticalAlignment="Center" Style="{StaticResource MutedStyle}" />
+                            </Grid>
+                            <controls:WaveformView x:Name="LivePreview" Height="230" />
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="SAMPLES" Style="{StaticResource CardTitleStyle}" />
+                                    <TextBlock x:Name="LiveSamplesText" Text="0" FontSize="15" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="DURATION" Style="{StaticResource CardTitleStyle}" />
+                                    <TextBlock x:Name="LiveDurationText" Text="0 ms" FontSize="15" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Spacing="2">
+                                    <TextBlock Text="EDGES" Style="{StaticResource CardTitleStyle}" />
+                                    <TextBlock x:Name="LiveEdgesText" Text="0" FontSize="15" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Style="{StaticResource MutedStyle}"
+                                       Text="Samples appear as they arrive. Buffer captures may update near completion; stream mode updates continuously." />
+                        </StackPanel>
+                    </Border>
+
                     <Border Style="{StaticResource CardStyle}">
                         <StackPanel Spacing="12">
                             <Grid>

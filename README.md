@@ -164,6 +164,7 @@ Captures live under `%USERPROFILE%\Documents\DSViewMCP\Captures\<timestamp>-<dev
 - Only one program can hold the analyser. Close DSView (or any other capture program) before capturing.
 - Channels are enabled as 0..N-1. `channelMode` is the number of enabled channels (1-16); the runtime selects a suitable device group (buffer: 4/8/16, stream: 3/6/12/16 on DSLogic Plus). Fewer channels allow higher sample rates.
 - The default capture is 6 channels at 50 MHz for 1 s in buffer mode with RLE compression enabled. The tray quick capture and MCP calls use these settings until changed.
+- The Capture page has an optional **Live view while capturing** checkbox. Stream captures update the waveform continuously; buffer captures may update as data is transferred near the end.
 - Select a capture on the Captures page and choose **View in DSView** to write `capture.dsl` and open it in DSView's logic viewer.
 - Captures created before DSView MCP 0.3.2 could include an invalid prefix when the requested window exceeded the analyser buffer or used the earlier packet decoder. Re-capture them after updating; the current decoder handles LA_CROSS_DATA, USB packet boundaries, and clamps buffer-mode captures to the analyser memory.
 - The Demo Device uses a fixed demo stimulus; it is useful for smoke tests but is not a substitute for a real signal.

@@ -27,6 +27,14 @@ public sealed class NativeCaptureResult
     public string[] Warnings { get; init; } = [];
 }
 
+public sealed class NativeCaptureProgress
+{
+    public long SampleCount { get; init; }
+    public long SampleRateHz { get; init; }
+    public int ChannelCount { get; init; }
+    public Transition[] NewTransitions { get; init; } = [];
+}
+
 /// <summary>
 /// Headless DSLogic acquisition through the DSView libsigrok4DSL runtime. All calls are serialized
 /// because the native library keeps process-global device state.
@@ -57,6 +65,7 @@ public sealed class NativeDsLogicEngine : IDisposable
     public string? RuntimeDll => _location.RuntimeDll;
     public string? Version { get; private set; }
     public bool IsCapturing => _capturing;
+    public event EventHandler<NativeCaptureProgress>? CaptureProgress;
 
     public NativeDeviceInfo[] Devices
     {
@@ -288,6 +297,35 @@ public sealed class NativeDsLogicEngine : IDisposable
                 throw new DsViewAutomationException("headless-start", $"Could not start the capture (native code {started}, last error {NativeDsLogicApi.LastError()}).");
             }
 
+            var reportedTransitions = 0;
+            var lastProgressAt = DateTime.UtcNow;
+            void ReportProgress()
+            {
+                if (CaptureProgress is null)
+                {
+                    return;
+                }
+
+                var total = accumulator.TransitionCount;
+                var newCount = total - reportedTransitions;
+                var newTransitions = newCount > 0 ? accumulator.GetTransitions(reportedTransitions, newCount) : [];
+                reportedTransitions = total;
+                try
+                {
+                    CaptureProgress?.Invoke(this, new NativeCaptureProgress
+                    {
+                        SampleCount = accumulator.SampleCount,
+                        SampleRateHz = sampleRate,
+                        ChannelCount = actualChannelCount,
+                        NewTransitions = newTransitions,
+                    });
+                }
+                catch
+                {
+                    // A live-view subscriber must not break the capture.
+                }
+            }
+
             var timeout = TimeSpan.FromMilliseconds(Math.Max(request.TimeoutMs, request.DurationMs + 15_000));
             var deadline = DateTime.UtcNow + timeout;
             while (DateTime.UtcNow < deadline)
@@ -308,6 +346,12 @@ public sealed class NativeDsLogicEngine : IDisposable
                 }
 
                 Thread.Sleep(40);
+                var now = DateTime.UtcNow;
+                if (now - lastProgressAt >= TimeSpan.FromMilliseconds(80))
+                {
+                    ReportProgress();
+                    lastProgressAt = now;
+                }
             }
 
             if (!accumulator.Ended)
@@ -319,6 +363,8 @@ public sealed class NativeDsLogicEngine : IDisposable
                     warnings.Add($"The capture did not report completion within {timeout.TotalSeconds:0} s; it was stopped with {accumulator.SampleCount:N0} samples.");
                 }
             }
+
+            ReportProgress();
 
             if (accumulator.CallbackError is { } error)
             {
@@ -523,6 +569,26 @@ public sealed class NativeDsLogicEngine : IDisposable
         public IReadOnlyList<Transition> Transitions
         {
             get { lock (_sync) return [.. _transitions]; }
+        }
+
+        public int TransitionCount
+        {
+            get { lock (_sync) return _transitions.Count; }
+        }
+
+        public Transition[] GetTransitions(int start, int count)
+        {
+            if (count <= 0)
+            {
+                return [];
+            }
+
+            lock (_sync)
+            {
+                var result = new Transition[count];
+                _transitions.CopyTo(start, result, 0, count);
+                return result;
+            }
         }
 
         public void OnDatafeed(IntPtr sdi, IntPtr packetPointer)

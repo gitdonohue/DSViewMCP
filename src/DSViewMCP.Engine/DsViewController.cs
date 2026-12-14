@@ -81,6 +81,7 @@ public sealed class DsViewController : IDisposable
 
     public event EventHandler? StateChanged;
     public event EventHandler<CaptureSummary>? CaptureCompleted;
+    public event EventHandler<NativeCaptureProgress>? LiveCaptureUpdated;
 
     public async Task<UsbDeviceInfo[]> GetUsbDevicesAsync(CancellationToken cancellationToken = default)
     {
@@ -221,6 +222,7 @@ public sealed class DsViewController : IDisposable
     public async Task<CaptureRecord> CaptureAsync(CaptureRequest request, CancellationToken cancellationToken = default)
     {
         await _operationLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        EventHandler<NativeCaptureProgress>? progressHandler = null;
         try
         {
             _currentOperation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -257,6 +259,12 @@ public sealed class DsViewController : IDisposable
 
             DsViewMcpLog.Write($"Headless capture requested: {effective.OperationMode} {durationMs} ms at {sampleRate} Hz, {channelCount} ch, RLE={useRle}, device='{device.Model}'.");
             StateChanged?.Invoke(this, EventArgs.Empty);
+            if (LiveCaptureUpdated is not null)
+            {
+                progressHandler = (_, progress) => LiveCaptureUpdated?.Invoke(this, progress);
+                _engine.CaptureProgress += progressHandler;
+            }
+
             var result = await _engine.CaptureAsync(new NativeCaptureRequest
             {
                 Device = device.Model,
@@ -296,6 +304,11 @@ public sealed class DsViewController : IDisposable
         }
         finally
         {
+            if (progressHandler is not null)
+            {
+                _engine.CaptureProgress -= progressHandler;
+            }
+
             _currentOperation?.Dispose();
             _currentOperation = null;
             _operationLock.Release();
